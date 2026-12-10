@@ -1,0 +1,36 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Nav from '../../../components/Nav.astro';
+import RevealPoster from '../../../components/RevealPoster.vue';
+import { admin, publicConfig } from '../../../lib/supabase';
+
+const { slug } = Astro.params;
+const { data: event } = await admin.from('events').select('*').eq('slug', slug).eq('paid', true).maybeSingle();
+if (!event) return new Response('Event not found', { status: 404 });
+
+const { data: subs } = await admin
+  .from('submissions')
+  .select('id, game_name, developers, header_image, status')
+  .eq('event_id', event.id)
+  .eq('status', 'accepted')
+  .order('created_at');
+
+const isOwner = Astro.locals.user?.id === event.owner_id;
+---
+<Base title={`${event.title} lineup`}>
+  <Nav>
+    <a href={`/showcase/${slug}`} class="muted">Event page</a>
+    {isOwner && <a href={`/showcase/${slug}/manage`} class="btn btn-ghost">Manage</a>}
+  </Nav>
+  <main class="wrap" style="padding-bottom:72px">
+    <RevealPoster
+      client:load
+      title={event.title}
+      eventId={event.id}
+      initial={subs ?? []}
+      isOwner={isOwner}
+      supabaseUrl={publicConfig.supabaseUrl}
+      anonKey={publicConfig.anonKey}
+    />
+  </main>
+</Base>

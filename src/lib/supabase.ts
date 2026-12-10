@@ -1,0 +1,186 @@
+import { createClient } from '@supabase/supabase-js';
+import type { AstroCookies } from 'astro';
+
+const url = import.meta.env.PUBLIC_SUPABASE_URL;
+const anonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
+
+/* ───────────── clients ───────────── */
+
+/** Service-role client. Server only. Bypasses RLS, so always check ownership in code first. */
+export const admin = createClient(url, import.meta.env.SUPABASE_SERVICE_KEY, {
+  auth: { persistSession: false },
+});
+
+export const publicConfig = { supabaseUrl: url, anonKey };
+
+/* ───────────── types ───────────── */
+
+export type QuestionType = 'text' | 'longtext' | 'url';
+export type Question = { id: string; label: string; type: QuestionType; required: boolean };
+/** The shape the Vue form expects. */
+export type Field = { id: string; label: string; kind: QuestionType; required: boolean };
+
+export type SteamGame = {
+  steam_app_id: number;
+  game_name: string;
+  header_image: string;
+  short_description: string;
+  release_date: string;
+  developers: string;
+};
+
+export type PublicSubmission = {
+  id: string;
+  game_name: string;
+  developers: string | null;
+  header_image: string | null;
+  status: 'pending' | 'accepted' | 'rejected';
+};
+
+/** Columns anyone may read. Never add dev_email or answers here. */
+export const PUBLIC_SUBMISSION_COLUMNS = 'id, game_name, developers, header_image, status';
+
+/* ───────────── steam ───────────── */
+
+/** Accepts a store URL (…/app/123456/…) or a bare app ID. */
+export function parseAppId(input: string): number | null {
+  const m = input.match(/app\/(\d+)/) ?? input.trim().match(/^(\d+)$/);
+  return m ? Number(m[1]) : null;
+}
+
+/** Server side only: Steam's store API does not allow browser requests. */
+export async function fetchSteam(appId: number): Promise<SteamGame | null> {
+  const res = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appId}&l=english`);
+  if (!res.ok) return null;
+  const json = await res.json();
+  const entry = json?.[appId];
+  if (!entry?.success) return null;
+  const g = entry.data;
+  return {
+    steam_app_id: appId,
+    game_name: g.name,
+    header_image: g.header_image,
+    short_description: g.short_description ?? '',
+    release_date: g.release_date?.date ?? '',
+    developers: (g.developers ?? []).join(', '),
+  };
+}
+
+/* ───────────── events ───────────── */
+
+/** A paid, non-draft event by slug. Public. */
+export async function getLiveEvent(slug: string | undefined) {
+  if (!slug) return null;
+  const { data } = await admin
+    .from('lineup_events')
+    .select('*')
+    .eq('slug', slug)
+    .eq('paid', true)
+    .neq('status', 'draft')
+    .maybeSingle();
+  return data;
+}
+
+/** Cookie that proves the organiser opened their secret manage link. */
+export const manageCookie = (slug: string) => `lm_${slug}`;
+
+/** The event only if the key matches its secret manage token. */
+export async function getOwnedEvent(slug: string, key: string | undefined | null) {
+  if (!key) return null;
+  const { data } = await admin.from('lineup_events').select('*').eq('slug', slug).eq('manage_token', key).maybeSingle();
+  return data;
+}
+
+/** True when the visitor's cookie holds this event's manage token. */
+export function isOwner(event: { slug: string; manage_token: string }, cookies: AstroCookies) {
+  return cookies.get(manageCookie(event.slug))?.value === event.manage_token;
+}
+
+/** Questions stored on the event, in the shape the submit form expects. */
+export function getFields(event: { questions: Question[] | null }): Field[] {
+  return (event.questions ?? []).map((q) => ({ id: q.id, label: q.label, kind: q.type, required: q.required }));
+}
+
+/* ───────────── submissions ───────────── */
+
+/** Public board data: safe columns only. */
+export async function getPublicSubmissions(eventId: string, status?: PublicSubmission['status']) {
+  let q = admin.from('lineup_submissions').select(PUBLIC_SUBMISSION_COLUMNS).eq('event_id', eventId);
+  if (status) q = q.eq('status', status);
+  const { data } = await q.order('created_at', { ascending: status ? true : false });
+  return (data ?? []) as PublicSubmission[];
+}
+
+/** Organiser only: every column, with the contact email and the first answer for the table. */
+export async function getRows(eventId: string) {
+  const { data } = await admin
+    .from('lineup_submissions')
+    .select('*')
+    .eq('event_id', eventId)
+    .order('created_at', { ascending: false });
+  return (data ?? []).map((s) => ({
+    ...s,
+    email: s.dev_email as string,
+    answer: (Object.values((s.answers ?? {}) as Record<string, string>)[0] ?? '') as string,
+  }));
+}
+
+export type SubmitResult = { ok: true } | { ok: false; status: number; error: string };
+
+/** Public submit: validates everything server side. Restrictions are also enforced by a DB trigger. */
+export async function submitGame(input: {
+  slug: string;
+  steam: string;
+  email: string;
+  answers: Record<string, string>;
+}): Promise<SubmitResult> {
+  const fail = (status: number, error: string): SubmitResult => ({ ok: false, status, error });
+
+  const event = await getLiveEvent(input.slug);
+  if (!event) return fail(404, 'Event not found');
+
+  const email = (input.email ?? '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(400, 'Enter a valid contact email.');
+
+  const appId = parseAppId(input.steam ?? '');
+  if (!appId) return fail(400, 'Enter a Steam link or app ID.');
+
+  // Never trust game details from the browser: fetch them again on the server.
+  const game = await fetchSteam(appId);
+  if (!game) return fail(404, 'We could not find that game on Steam.');
+
+  // Keep only answers to this event's questions, and check required ones.
+  const answers: Record<string, string> = {};
+  for (const q of (event.questions ?? []) as Question[]) {
+    const v = String(input.answers?.[q.id] ?? '').trim().slice(0, 2000);
+    if (q.required && !v) return fail(400, `"${q.label}" is required.`);
+    if (v) answers[q.id] = v;
+  }
+
+  const { error } = await admin
+    .from('lineup_submissions')
+    .insert({ event_id: event.id, ...game, dev_email: email, answers });
+
+  if (error) {
+    if (error.code === '23505') return fail(409, 'This game has already been submitted.');
+    // Raised by the lineup_check_submission trigger (closed, full, not open yet).
+    if (error.code === 'P0001') return fail(403, error.message);
+    return fail(500, 'Could not save your submission.');
+  }
+  return { ok: true };
+}
+
+/** Organiser only: set a decision. Needs the manage cookie for the submission's event. */
+export async function setStatus(cookies: AstroCookies, id: string, status: 'pending' | 'accepted' | 'rejected') {
+  const { data: sub } = await admin
+    .from('lineup_submissions')
+    .select('id, game_name, lineup_events!inner(slug, manage_token)')
+    .eq('id', id)
+    .maybeSingle();
+  const ev = sub?.lineup_events as { slug: string; manage_token: string } | undefined;
+  if (!sub || !ev || !isOwner(ev, cookies)) return null;
+
+  const { error } = await admin.from('lineup_submissions').update({ status }).eq('id', id);
+  if (error) return null;
+  return sub as { id: string; game_name: string };
+}

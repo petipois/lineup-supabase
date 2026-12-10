@@ -1,0 +1,74 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Nav from '../../../components/Nav.astro';
+import ManageTable from '../../../components/ManageTable.vue';
+import { admin, publicConfig } from '../../../lib/supabase';
+import { getOwnedEvent, getRows } from '../../../lib/rows';
+
+const { slug } = Astro.params;
+const user = Astro.locals.user;
+if (!user) return Astro.redirect(`/login?next=/showcase/${slug}/manage`);
+
+const event = await getOwnedEvent(slug!, user.id);
+if (!event) return new Response('Not found', { status: 404 });
+
+const rows = await getRows(event.id);
+const { data: fields } = await admin.from('fields').select('id, label, required').eq('event_id', event.id).order('position');
+---
+<Base title={`Manage · ${event.title}`}>
+  <Nav>
+    <a href={`/showcase/${slug}`} class="muted">Event page</a>
+    <a href={`/showcase/${slug}/lineup`} class="btn btn-ghost">Reveal</a>
+  </Nav>
+
+  <main class="wrap layout">
+    <div class="main stack">
+      <div class="head">
+        <h1>{event.title}</h1>
+        <div class="row link">
+          <code id="link"></code>
+          <button class="btn btn-sm btn-ghost" id="copy" type="button">Copy link</button>
+        </div>
+      </div>
+      <ManageTable
+        client:load
+        slug={slug!}
+        eventId={event.id}
+        initial={rows}
+        supabaseUrl={publicConfig.supabaseUrl}
+        anonKey={publicConfig.anonKey}
+      />
+    </div>
+
+    <aside class="card stack side">
+      <h3>Questions</h3>
+      <ul>
+        {(fields ?? []).map((f) => <li>{f.label}{f.required && <span class="req"> *</span>}</li>)}
+        {!fields?.length && <li class="muted">No custom questions.</li>}
+      </ul>
+      <p class="muted small">Every developer also gives a contact email.</p>
+    </aside>
+  </main>
+</Base>
+
+<script>
+  const url = `${location.origin}${location.pathname.replace(/\/manage$/, '')}`;
+  const el = document.getElementById('link');
+  if (el) el.textContent = url;
+  document.getElementById('copy')?.addEventListener('click', (e) => {
+    navigator.clipboard.writeText(url);
+    (e.target as HTMLElement).textContent = 'Copied';
+  });
+</script>
+
+<style>
+  .layout { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; padding-top: 32px; padding-bottom: 72px; }
+  .main { flex: 1 1 640px; min-width: 0; gap: 24px; }
+  .side { flex: 0 1 280px; min-width: 240px; }
+  .head { display: flex; flex-direction: column; gap: 10px; }
+  h1 { font-size: 36px; }
+  .link { gap: 10px; flex-wrap: wrap; }
+  code { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; word-break: break-all; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .small { font-size: 13px; }
+</style>

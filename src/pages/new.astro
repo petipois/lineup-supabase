@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import NewEventForm from '../components/NewEventForm.vue';
+
+export const prerender = false;
+
+---
+<Base title="Create an event · Lineup">
+  <Nav>
+  </Nav>
+
+  <main class="wrap page">
+    <h1>Create an event</h1>
+    <p class="muted">£29 one-time. Your page goes live as soon as payment succeeds.</p>
+    <NewEventForm client:load />
+  </main>
+</Base>
+
+<style>
+  .page { max-width: 760px; padding-top: 40px; padding-bottom: 72px; display: flex; flex-direction: column; gap: 12px; }
+  .page h1 { font-size: 40px; }
+</style>

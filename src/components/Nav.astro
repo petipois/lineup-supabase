@@ -1,0 +1,22 @@
+---
+const { right } = Astro.props;
+---
+<header class="wrap nav">
+  <a href="/" class="logo">
+    <svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true">
+      <rect x="0" y="0" width="26" height="5" rx="2.5" fill="#FFB54A" />
+      <rect x="0" y="8.5" width="18" height="5" rx="2.5" fill="#F4F1EA" />
+      <rect x="0" y="17" width="22" height="5" rx="2.5" fill="#F4F1EA" />
+    </svg>
+    Lineup
+  </a>
+  <div class="row right">
+    <slot />
+  </div>
+</header>
+
+<style>
+  .nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-top: 20px; padding-bottom: 20px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 24px; }
+  .right { gap: 20px; font-size: 15px; }
+</style>

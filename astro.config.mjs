@@ -8,5 +8,6 @@ import vue from '@astrojs/vue';
 // https://astro.build/config
 export default defineConfig({
   adapter: netlify(),
-  integrations: [vue()]
+  integrations: [vue()],
+  output: 'server',
 });

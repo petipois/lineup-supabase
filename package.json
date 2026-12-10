@@ -12,6 +12,10 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.5.0"
+    "@astrojs/netlify": "^8.2.15",
+    "@astrojs/vue": "^7.1.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "astro": "^7.5.0",
+    "vue": "^3.5.47"
   }
 }

@@ -91,26 +91,46 @@ const pageSchema = [
     </div>
 
     <div class="mock card stack" data-hide>
-      <div class="small muted label">Steam app ID</div>
-      <div class="fake-input"><span class="typed">YOUR_APP_ID</span><span class="caret" aria-hidden="true"></span></div>
-      <div class="ok small">
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="#7EE0A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        Filled in from Steam
+      <div class="scene-tabs small" aria-hidden="true"><span class="tab t-org on">1 · Organiser</span><span class="tab t-dev">2 · Developer</span></div>
+      <div class="scenes">
+        <div class="scene org stack">
+          <div class="small muted label">Google Form link</div>
+          <div class="fake-input"><span class="typed-form">forms.gle/cozy-fest-2027</span><span class="caret" aria-hidden="true"></span></div>
+          <div class="ok small org-ok">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="#7EE0A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            Imported 4 questions
+          </div>
+          <ul class="qlist">
+            <li><span>Game title</span><span class="src steam">From Steam</span></li>
+            <li><span>Link to your trailer</span><span class="src steam">From Steam</span></li>
+            <li><span>Why is your game cozy?</span><span class="src dev">Developer answers</span></li>
+            <li><span>Platforms</span><span class="src steam">From Steam</span></li>
+          </ul>
+          <div class="live small"><span class="dot" aria-hidden="true"></span>Your event page is live</div>
+        </div>
+        <div class="scene dev stack">
+          <div class="small muted label">Steam app ID</div>
+          <div class="fake-input"><span class="typed">YOUR_APP_ID</span><span class="caret" aria-hidden="true"></span></div>
+          <div class="ok small">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="#7EE0A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            Filled in from Steam
+          </div>
+          <div class="preview stack">
+            <div class="capsule center muted small">
+              <span class="capsule-label">Capsule image from Steam</span>
+              <div class="art" aria-hidden="true"><span class="sun"></span><span class="hill h1"></span><span class="hill h2"></span></div>
+            </div>
+            <div>
+              <div class="game">Your Game Title</div>
+              <div class="muted small studio">Your Studio · Release date</div>
+            </div>
+            <div class="row tags">
+              <span class="chip">Genre</span><span class="chip">Tag</span><span class="chip">Tag</span>
+            </div>
+          </div>
+          <p class="muted small">Then add an email, answer the rest and tick the captcha.</p>
+        </div>
       </div>
-      <div class="preview stack">
-        <div class="capsule center muted small">
-          <span class="capsule-label">Capsule image from Steam</span>
-          <div class="art" aria-hidden="true"><span class="sun"></span><span class="hill h1"></span><span class="hill h2"></span></div>
-        </div>
-        <div>
-          <div class="game">Your Game Title</div>
-          <div class="muted small studio">Your Studio · Release date</div>
-        </div>
-        <div class="row tags">
-          <span class="chip">Genre</span><span class="chip">Tag</span><span class="chip">Tag</span>
-        </div>
-      </div>
-      <p class="muted small">Then add an email, answer the rest and tick the captcha.</p>
     </div>
   </section>
   </div>
@@ -217,21 +237,50 @@ const pageSchema = [
 
     /* ───── mock card: looping autofill demo ───── */
     const mock = $('.mock');
-    const typed = $('.typed', mock);
-    const ok = $('.ok', mock);
-    const game = $('.game', mock);
-    const studio = $('.studio', mock);
-    const chips = $$('.chip', mock);
-    const art = $('.art', mock);
-    const label = $('.capsule-label', mock);
+    const orgScene = $('.scene.org', mock);
+    const devScene = $('.scene.dev', mock);
+    const tabOrg = $('.t-org', mock);
+    const tabDev = $('.t-dev', mock);
+    const typedForm = $('.typed-form', orgScene);
+    const orgOk = $('.org-ok', orgScene);
+    const qItems = $$('.qlist li', orgScene);
+    const live = $('.live', orgScene);
+    const typed = $('.typed', devScene);
+    const ok = $('.ok', devScene);
+    const game = $('.game', devScene);
+    const studio = $('.studio', devScene);
+    const chips = $$('.chip', devScene);
+    const art = $('.art', devScene);
+    const label = $('.capsule-label', devScene);
     const examples = [
       { url: '2871040', name: 'Lantern Keeper', by: 'Moth & Ember · Q2 2027', tags: ['Cozy', 'Puzzle', 'Adventure'], hue: 32 },
       { url: '3105520', name: 'Orbital Gardens', by: 'Tiny Comet Games · Coming soon', tags: ['Sim', 'Space', 'Relaxing'], hue: 200 },
       { url: '2650990', name: 'Rune Rally', by: 'Bramble Forge · 12 Mar 2027', tags: ['Racing', 'Roguelite', 'Co-op'], hue: 290 },
     ];
 
+    // Crossfade between the organiser and developer scenes, and light up the matching tab.
+    const show = (tl: gsap.core.Timeline, scene: 'org' | 'dev') => {
+      const [from, to] = scene === 'org' ? [devScene, orgScene] : [orgScene, devScene];
+      tl.to(from, { autoAlpha: 0, y: -10, duration: 0.35, ease: 'power2.in' })
+        .add(() => { tabOrg.classList.toggle('on', scene === 'org'); tabDev.classList.toggle('on', scene === 'dev'); })
+        .fromTo(to, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'power2.out', immediateRender: false });
+    };
+
+    // Each loop: the organiser imports their Google Form, then a developer submits with a Steam app ID.
     const demo = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 0.4 });
-    examples.forEach((ex) => {
+    demo.set(devScene, { autoAlpha: 0 });
+    examples.forEach((ex, i) => {
+      if (i > 0) show(demo, 'org');
+      demo
+        .set([orgOk, live], { autoAlpha: 0 })
+        .set(qItems, { autoAlpha: 0, x: -12 })
+        .set(typedForm, { text: '' })
+        .to(typedForm, { text: 'forms.gle/cozy-fest-2027', duration: 1.4, ease: 'none' }, '+=0.3')
+        .fromTo(orgOk, { autoAlpha: 0, x: -8 }, { autoAlpha: 1, x: 0, duration: 0.35, ease: 'back.out(2)' }, '+=0.25')
+        .to(qItems, { autoAlpha: 1, x: 0, duration: 0.4, stagger: 0.15, ease: 'power3.out' }, '<0.1')
+        .fromTo(live, { autoAlpha: 0, scale: 0.9 }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'back.out(2.5)' }, '+=0.3')
+        .to({}, { duration: 1.8 });
+      show(demo, 'dev');
       demo
         .set(art, { '--hue': ex.hue })
         .to(typed, { text: '', duration: 0.35, ease: 'none' })
@@ -249,6 +298,7 @@ const pageSchema = [
         .to(art, { clipPath: 'inset(0 0% 0 100% round 8px)', duration: 0.5, ease: 'power3.in' }, '<')
         .to(label, { autoAlpha: 1, duration: 0.2 });
     });
+    show(demo, 'org');
 
     // Only run the demo loop while the card is on screen.
     ScrollTrigger.create({
@@ -387,6 +437,19 @@ const pageSchema = [
   .center { display: flex; align-items: center; justify-content: center; }
   .game { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 22px; }
   .tags { gap: 8px; }
+  .scene-tabs { display: flex; gap: 8px; }
+  .tab { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); transition: color 0.3s, border-color 0.3s; }
+  .tab.on { color: var(--amber); border-color: var(--amber); }
+  .scenes { display: grid; }
+  .scene { grid-area: 1 / 1; gap: 16px; min-width: 0; }
+  .scene.dev { visibility: hidden; }
+  .qlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .qlist li { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+  .src { font-size: 12px; white-space: nowrap; }
+  .src.steam { color: var(--ok); }
+  .src.dev { color: var(--muted); }
+  .live { display: flex; align-items: center; gap: 10px; color: var(--amber); font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px var(--amber); }
 
   .band { background: var(--band); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .problem { padding-top: 88px; padding-bottom: 88px; gap: 40px; }

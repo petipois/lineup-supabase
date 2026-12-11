@@ -14,30 +14,45 @@ const steps = [
     <a href="/new" class="btn btn-primary">Create an event</a>
   </Nav>
 
+  <!-- Hide animated elements before first paint, unless the visitor prefers reduced motion.
+       Falls back to visible if the animation script never runs. -->
+  <script is:inline>
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('anim');
+      setTimeout(() => document.documentElement.classList.remove('anim'), 3000);
+    }
+  </script>
+
+  <div class="hero-wrap">
+    <div class="glow glow-a" aria-hidden="true"></div>
+    <div class="glow glow-b" aria-hidden="true"></div>
   <section class="wrap hero">
     <div class="copy stack">
-      <div class="pill amber">For Steam festivals and showcases</div>
-      <h1>Steam festival submissions, simplified.</h1>
-      <p class="lead muted">Organisers get an event page in a minute. Developers paste a Steam link and the form fills itself in.</p>
-      <div class="row ctas">
+      <div class="pill amber" data-hide>For Steam festivals and showcases</div>
+      <h1 data-hide>Steam festival submissions, <span class="hl-word">simplified.<svg class="underline" viewBox="0 0 300 16" preserveAspectRatio="none" aria-hidden="true"><path d="M4 11 C 70 3, 160 3, 296 9" fill="none" stroke="var(--amber)" stroke-width="5" stroke-linecap="round" /></svg></span></h1>
+      <p class="lead muted" data-hide>Organisers get an event page in a minute. Developers paste a Steam link and the form fills itself in.</p>
+      <div class="row ctas" data-hide>
         <a href="/new" class="btn btn-primary btn-lg">Create an event</a>
         <a href="/showcase/demo" class="btn btn-ghost btn-lg">See an event page</a>
       </div>
-      <p class="muted small">Free to run. Developers never need an account.</p>
+      <p class="muted small" data-hide>Free to run. Developers never need an account.</p>
     </div>
 
-    <div class="mock card stack">
+    <div class="mock card stack" data-hide>
       <div class="small muted label">Steam store link</div>
-      <div class="fake-input">store.steampowered.com/app/YOUR_APP_ID</div>
+      <div class="fake-input"><span class="typed">store.steampowered.com/app/YOUR_APP_ID</span><span class="caret" aria-hidden="true"></span></div>
       <div class="ok small">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="#7EE0A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
         Filled in from Steam
       </div>
       <div class="preview stack">
-        <div class="capsule center muted small">Capsule image from Steam</div>
+        <div class="capsule center muted small">
+          <span class="capsule-label">Capsule image from Steam</span>
+          <div class="art" aria-hidden="true"><span class="sun"></span><span class="hill h1"></span><span class="hill h2"></span></div>
+        </div>
         <div>
           <div class="game">Your Game Title</div>
-          <div class="muted small">Your Studio · Release date</div>
+          <div class="muted small studio">Your Studio · Release date</div>
         </div>
         <div class="row tags">
           <span class="chip">Genre</span><span class="chip">Tag</span><span class="chip">Tag</span>
@@ -46,12 +61,13 @@ const steps = [
       <p class="muted small">Then answer the organiser's questions and submit.</p>
     </div>
   </section>
+  </div>
 
   <section class="band">
     <div class="wrap stack problem">
-      <h2>Every festival, another Google form.</h2>
+      <h2 data-hide>Every festival, another Google form.</h2>
       <div class="row cols">
-        <div class="col card">
+        <div class="col card" data-hide>
           <div class="tag bad">TODAY</div>
           <ul>
             <li><i class="bad-dot"></i>Developers retype the same game details, again and again.</li>
@@ -59,7 +75,7 @@ const steps = [
             <li><i class="bad-dot"></i>Nobody can see what has been submitted until it is cleaned up.</li>
           </ul>
         </div>
-        <div class="col card hl">
+        <div class="col card hl" data-hide>
           <div class="tag amber">WITH LINEUP</div>
           <ul>
             <li><i class="ok-dot"></i>Paste a Steam link and the game's details fill in.</li>
@@ -72,10 +88,11 @@ const steps = [
   </section>
 
   <section id="how" class="wrap stack how">
-    <h2>How it works</h2>
+    <h2 data-hide>How it works</h2>
     <div class="steps">
+      <div class="track" aria-hidden="true"><div class="track-fill"></div></div>
       {steps.map((s) => (
-        <div class="card stack step">
+        <div class="card stack step" data-hide>
           <div class="num">{s.n}</div>
           <h3>{s.title}</h3>
           <p class="muted">{s.body}</p>
@@ -90,7 +107,198 @@ const steps = [
   </footer>
 </Base>
 
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { SplitText } from 'gsap/SplitText';
+  import { TextPlugin } from 'gsap/TextPlugin';
+  import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin';
+
+  gsap.registerPlugin(ScrollTrigger, SplitText, TextPlugin, ScrambleTextPlugin);
+
+  const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
+  const $$ = (sel: string, root: ParentNode = document) => gsap.utils.toArray<HTMLElement>(root.querySelectorAll(sel));
+
+  const mm = gsap.matchMedia();
+
+  mm.add('(prefers-reduced-motion: no-preference)', () => {
+    document.documentElement.classList.remove('anim');
+    gsap.set('[data-hide]', { autoAlpha: 1 });
+
+    /* ───── hero intro ───── */
+    const split = SplitText.create('.hero h1', { type: 'words', mask: 'words' });
+    const intro = gsap.timeline({ defaults: { ease: 'power4.out' } });
+    intro
+      .from('.hero .pill', { y: 16, autoAlpha: 0, duration: 0.6 })
+      .from(split.words, { yPercent: 110, duration: 0.9, stagger: 0.06 }, '-=0.3')
+      .from('.underline path', { strokeDashoffset: 320, duration: 0.9, ease: 'power2.inOut' }, '-=0.35')
+      .from('.hero .lead', { y: 20, autoAlpha: 0, duration: 0.7 }, '-=0.6')
+      .from('.hero .ctas > *', { y: 20, autoAlpha: 0, duration: 0.6, stagger: 0.1 }, '-=0.5')
+      .from('.hero .copy > p.small', { autoAlpha: 0, duration: 0.6 }, '-=0.3')
+      .from('.mock', { x: 60, rotateY: -18, rotateX: 6, autoAlpha: 0, duration: 1.2, ease: 'expo.out', transformPerspective: 1200 }, 0.35)
+      .add(() => demo.play(), '-=0.4');
+
+    // Slow drifting glow behind the hero.
+    gsap.to('.glow-a', { xPercent: 25, yPercent: 15, scale: 1.15, duration: 9, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+    gsap.to('.glow-b', { xPercent: -20, yPercent: -25, scale: 0.9, duration: 11, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+
+    /* ───── mock card: looping autofill demo ───── */
+    const mock = $('.mock');
+    const typed = $('.typed', mock);
+    const ok = $('.ok', mock);
+    const game = $('.game', mock);
+    const studio = $('.studio', mock);
+    const chips = $$('.chip', mock);
+    const art = $('.art', mock);
+    const label = $('.capsule-label', mock);
+    const examples = [
+      { url: 'store.steampowered.com/app/2871040/Lantern_Keeper', name: 'Lantern Keeper', by: 'Moth & Ember · Q2 2027', tags: ['Cozy', 'Puzzle', 'Adventure'], hue: 32 },
+      { url: 'store.steampowered.com/app/3105520/Orbital_Gardens', name: 'Orbital Gardens', by: 'Tiny Comet Games · Coming soon', tags: ['Sim', 'Space', 'Relaxing'], hue: 200 },
+      { url: 'store.steampowered.com/app/2650990/Rune_Rally', name: 'Rune Rally', by: 'Bramble Forge · 12 Mar 2027', tags: ['Racing', 'Roguelite', 'Co-op'], hue: 290 },
+    ];
+
+    const demo = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 0.4 });
+    examples.forEach((ex) => {
+      demo
+        .set(art, { '--hue': ex.hue })
+        .to(typed, { text: '', duration: 0.35, ease: 'none' })
+        .to(typed, { text: ex.url, duration: ex.url.length * 0.028, ease: 'none' })
+        .fromTo(ok, { autoAlpha: 0, x: -8 }, { autoAlpha: 1, x: 0, duration: 0.35, ease: 'back.out(2)' }, '+=0.2')
+        .to(label, { autoAlpha: 0, duration: 0.2 }, '<')
+        .fromTo(art, { clipPath: 'inset(0 100% 0 0 round 8px)' }, { clipPath: 'inset(0 0% 0 0 round 8px)', duration: 0.6, ease: 'power3.inOut' }, '<')
+        .fromTo(art.querySelector('.sun'), { y: 30 }, { y: 0, duration: 0.8, ease: 'power2.out' }, '<0.2')
+        .to(game, { scrambleText: { text: ex.name, chars: 'upperCase', speed: 0.6 }, duration: 0.7 }, '<')
+        .to(studio, { scrambleText: { text: ex.by, chars: 'lowerCase', speed: 0.6 }, duration: 0.6 }, '<0.15')
+        .add(() => chips.forEach((c, i) => (c.textContent = ex.tags[i])), '<')
+        .fromTo(chips, { scale: 0, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.4, stagger: 0.08, ease: 'back.out(2.5)' }, '<0.2')
+        // Hold, then clear for the next game.
+        .to([ok, chips], { autoAlpha: 0, duration: 0.3 }, '+=2.4')
+        .to(art, { clipPath: 'inset(0 0% 0 100% round 8px)', duration: 0.5, ease: 'power3.in' }, '<')
+        .to(label, { autoAlpha: 1, duration: 0.2 });
+    });
+
+    // Only run the demo loop while the card is on screen.
+    ScrollTrigger.create({
+      trigger: mock,
+      start: 'top bottom',
+      end: 'bottom top',
+      onToggle: (self) => (self.isActive && intro.progress() === 1 ? demo.play() : demo.pause()),
+    });
+
+    /* ───── mock card: tilt toward the pointer ───── */
+    gsap.set(mock, { transformPerspective: 1000 });
+    const rx = gsap.quickTo(mock, 'rotateX', { duration: 0.6, ease: 'power3' });
+    const ry = gsap.quickTo(mock, 'rotateY', { duration: 0.6, ease: 'power3' });
+    const hero = $('.hero');
+    const onMove = (e: PointerEvent) => {
+      const r = mock.getBoundingClientRect();
+      const px = (e.clientX - (r.left + r.width / 2)) / window.innerWidth;
+      const py = (e.clientY - (r.top + r.height / 2)) / window.innerHeight;
+      ry(px * 14);
+      rx(-py * 10);
+    };
+    const onLeave = () => { rx(0); ry(0); };
+    hero.addEventListener('pointermove', onMove);
+    hero.addEventListener('pointerleave', onLeave);
+
+    /* ───── magnetic primary buttons ───── */
+    const magnets = $$('.btn-primary');
+    const offs = magnets.map((btn) => {
+      const mx = gsap.quickTo(btn, 'x', { duration: 0.4, ease: 'power3' });
+      const my = gsap.quickTo(btn, 'y', { duration: 0.4, ease: 'power3' });
+      const move = (e: PointerEvent) => {
+        const r = btn.getBoundingClientRect();
+        mx((e.clientX - (r.left + r.width / 2)) * 0.25);
+        my((e.clientY - (r.top + r.height / 2)) * 0.35);
+      };
+      const leave = () => { mx(0); my(0); };
+      btn.addEventListener('pointermove', move);
+      btn.addEventListener('pointerleave', leave);
+      return () => { btn.removeEventListener('pointermove', move); btn.removeEventListener('pointerleave', leave); };
+    });
+
+    /* ───── problem section ───── */
+    const headingReveal = (el: HTMLElement) => {
+      const s = SplitText.create(el, { type: 'words', mask: 'words' });
+      gsap.from(s.words, {
+        yPercent: 100, duration: 0.8, stagger: 0.05, ease: 'power4.out',
+        scrollTrigger: { trigger: el, start: 'top 85%' },
+      });
+    };
+    $$('.problem h2, .how h2').forEach(headingReveal);
+
+    const [bad, good] = $$('.problem .col');
+    const cols = gsap.timeline({ scrollTrigger: { trigger: '.problem .cols', start: 'top 75%' } });
+    cols
+      .from(bad, { x: -60, autoAlpha: 0, duration: 0.8, ease: 'power3.out' })
+      .from($$('li', bad), { x: -20, autoAlpha: 0, stagger: 0.1, duration: 0.5 }, '-=0.4')
+      .to($$('.bad-dot', bad), { keyframes: { x: [0, -3, 3, -2, 2, 0] }, duration: 0.4, stagger: 0.08 }, '-=0.2')
+      .from(good, { x: 60, scale: 0.96, autoAlpha: 0, duration: 0.9, ease: 'power3.out' }, '-=0.3')
+      .from($$('li', good), { x: 20, autoAlpha: 0, stagger: 0.1, duration: 0.5 }, '-=0.5')
+      .from($$('.ok-dot', good), { scale: 0, duration: 0.5, stagger: 0.1, ease: 'back.out(4)' }, '<')
+      .fromTo(good, { boxShadow: '0 0 0 0 rgba(255,181,74,0)' }, { boxShadow: '0 0 48px 0 rgba(255,181,74,0.25)', duration: 0.8, yoyo: true, repeat: 1 }, '-=0.2');
+
+    /* ───── how it works ───── */
+    const steps = $$('.step');
+    const how = gsap.timeline({ scrollTrigger: { trigger: '.steps', start: 'top 80%' } });
+    how
+      .from('.track-fill', { scaleX: 0, duration: 1.2, ease: 'power2.inOut' })
+      .from(steps, { y: 50, autoAlpha: 0, duration: 0.7, stagger: 0.18, ease: 'power3.out' }, 0)
+      .from($$('.num'), { scale: 0, rotate: -30, duration: 0.6, stagger: 0.18, ease: 'back.out(3)' }, 0.2);
+
+    // Lift cards slightly on hover.
+    const hoverOffs = steps.map((card) => {
+      const enter = () => { card.classList.add('lift'); gsap.to(card, { y: -6, duration: 0.3 }); };
+      const leave = () => { card.classList.remove('lift'); gsap.to(card, { y: 0, duration: 0.3 }); };
+      card.addEventListener('pointerenter', enter);
+      card.addEventListener('pointerleave', leave);
+      return () => { card.removeEventListener('pointerenter', enter); card.removeEventListener('pointerleave', leave); };
+    });
+
+    gsap.from('.foot > *', { y: 12, autoAlpha: 0, stagger: 0.1, duration: 0.6, scrollTrigger: { trigger: '.foot', start: 'top 95%' } });
+
+    return () => {
+      hero.removeEventListener('pointermove', onMove);
+      hero.removeEventListener('pointerleave', onLeave);
+      offs.forEach((off) => off());
+      hoverOffs.forEach((off) => off());
+    };
+  });
+
+  // Reduced motion: just make sure nothing stays hidden.
+  mm.add('(prefers-reduced-motion: reduce)', () => {
+    document.documentElement.classList.remove('anim');
+  });
+</script>
+
 <style>
+  :global(html.anim) [data-hide] { visibility: hidden; }
+
+  .hero-wrap { position: relative; overflow-x: clip; isolation: isolate; }
+  .glow { position: absolute; border-radius: 50%; filter: blur(90px); pointer-events: none; z-index: -1; }
+  .glow-a { width: 520px; height: 520px; background: rgba(255, 181, 74, 0.16); top: -120px; right: 4%; }
+  .glow-b { width: 420px; height: 420px; background: rgba(126, 140, 224, 0.12); bottom: -160px; left: -80px; }
+  .hl-word { position: relative; display: inline-block; color: var(--amber); white-space: nowrap; }
+  .underline { position: absolute; left: 0; right: 0; bottom: -0.12em; width: 100%; height: 0.22em; overflow: visible; }
+  .underline path { stroke-dasharray: 320; stroke-dashoffset: 0; }
+  .caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -0.2em; background: var(--amber); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .caret { display: none; } }
+  .capsule { position: relative; }
+  .art { --hue: 32; position: absolute; inset: 0; clip-path: inset(0 100% 0 0 round 8px);
+    background: linear-gradient(160deg, hsl(calc(var(--hue) + 220) 45% 22%), hsl(var(--hue) 70% 45%)); }
+  .sun { position: absolute; width: 64px; height: 64px; border-radius: 50%; right: 18%; top: 22%;
+    background: hsl(var(--hue) 95% 70%); box-shadow: 0 0 40px hsl(var(--hue) 95% 65%); }
+  .hill { position: absolute; bottom: -40%; border-radius: 50%; }
+  .hill.h1 { width: 80%; height: 90%; left: -10%; background: hsl(calc(var(--hue) + 200) 35% 16%); }
+  .hill.h2 { width: 70%; height: 75%; right: -15%; background: hsl(calc(var(--hue) + 190) 30% 12%); }
+  .steps { position: relative; }
+  .track { position: absolute; left: 24px; right: 24px; top: -18px; height: 2px; background: var(--line); border-radius: 2px; }
+  .track-fill { height: 100%; background: var(--amber); transform-origin: left; border-radius: 2px; }
+  .num { display: inline-block; align-self: flex-start; }
+  .step { will-change: transform; transition: border-color 0.3s; }
+  .step.lift { border-color: rgba(255, 181, 74, 0.6); }
+
   .hero { display: flex; flex-wrap: wrap; align-items: center; gap: 56px; padding-top: 64px; padding-bottom: 96px; }
   .copy { flex: 1 1 480px; gap: 24px; min-width: 0; }
   .pill.amber { align-self: flex-start; color: var(--amber); }

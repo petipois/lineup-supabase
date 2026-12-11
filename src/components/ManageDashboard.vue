@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { createClient } from '@supabase/supabase-js';
 import Countdown from './Countdown.vue';
+import CsvTools from './CsvTools.vue';
 import { answerText, type QuestionType } from '../lib/questions';
 
 type Status = 'pending' | 'accepted' | 'rejected';
@@ -149,10 +150,13 @@ const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
       <div class="card stat"><div class="n bad">{{ count('rejected') }}</div><div class="muted">Rejected</div></div>
     </div>
 
-    <div class="tabs" role="tablist">
-      <button v-for="t in tabs" :key="t" class="tab" :class="{ on: filter === t }" role="tab" :aria-selected="filter === t" @click="filter = t">
-        {{ label(t) }}
-      </button>
+    <div class="toolbar">
+      <div class="tabs" role="tablist">
+        <button v-for="t in tabs" :key="t" class="tab" :class="{ on: filter === t }" role="tab" :aria-selected="filter === t" @click="filter = t">
+          {{ label(t) }}
+        </button>
+      </div>
+      <CsvTools :slug="slug" :total="rows.length" @imported="refetch" />
     </div>
 
     <div v-if="shown.length" class="grid">
@@ -247,6 +251,7 @@ code { background: var(--surface); border: 1px solid var(--line); border-radius:
 .n.ok { color: var(--ok); }
 .n.bad { color: var(--bad); }
 
+.toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .tab { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; }
 .tab.on { color: var(--on-amber); background: var(--amber); border-color: var(--amber); }

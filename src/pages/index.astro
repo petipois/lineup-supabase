@@ -3,9 +3,16 @@ import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
 
 const steps = [
-  { n: '1', title: 'Create your event', body: 'Sign in and add a title, a closing date and your questions, or import them from the Google Form you already use.' },
-  { n: '2', title: 'Developers submit', body: 'No account needed. They enter their Steam app ID, the matching answers fill in from Steam, and they add an email and answer the rest.' },
-  { n: '3', title: 'Curate live', body: 'Entries appear on your board instantly. Accept or reject with one click.' },
+  { n: '1', title: 'Create your event', body: 'Sign in, set a closing date, choose what Steam fills in and add up to 30 of your own questions. Or import them from the Google Form you already use.' },
+  { n: '2', title: 'Developers submit', body: 'No account needed. A short two-step form: their Steam app ID fills in the game, then they add a contact email and answer your questions.' },
+  { n: '3', title: 'Curate live', body: 'Entries appear on your board instantly. Accept or reject with one click, and export or import a CSV whenever you need a spreadsheet.' },
+];
+
+const features = [
+  { title: 'Two-step forms', body: 'About the game comes from Steam. Your questions come second. Short and simple for developers.' },
+  { title: 'Your own questions', body: 'The contact email is already on the form. Add up to 30 more, in any of six question types.' },
+  { title: 'A firm closing date', body: 'Every event has a deadline, with a live countdown on the page so developers never miss it.' },
+  { title: 'CSV export and import', body: 'Download every entry as a spreadsheet, and bring edits or outside entries back in.' },
 ];
 
 // Shown on the page and sent as FAQPage data, so answer engines quote exactly what visitors read.
@@ -21,6 +28,14 @@ const faqs = [
   {
     q: 'Can I use my existing Google Form?',
     a: 'Yes. When you create an event, choose Import from Google Form and paste its link. Lineup copies the form\'s title, description and questions into your event, and you can edit them before going live. The form must accept responses from anyone without a Google sign-in.',
+  },
+  {
+    q: 'Can I add my own questions?',
+    a: 'Yes. Every form has two steps. The first, About the game, is filled in from Steam. The second, Your questions, already asks for a contact email, and you can add up to 30 questions of your own: short or long text, links, pick one, checkboxes or dropdowns.',
+  },
+  {
+    q: 'Can I export submissions to a spreadsheet?',
+    a: 'Yes. From your event\'s manage page, export every submission as a CSV, with the contact email, decision and each answer in its own column. Edit it in any spreadsheet app and import it back to update decisions and answers, or to add games you collected somewhere else. Lineup shows what will change before anything is saved.',
   },
   {
     q: 'Do developers need an account?',
@@ -48,7 +63,7 @@ const pageSchema = [
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web',
     url: `${Astro.url.origin}/`,
-    description: 'Submission pages for Steam festivals and showcases, with Steam autofill and a live curation board.',
+    description: 'Submission pages for Steam festivals and showcases, with Steam autofill, two-step forms, custom questions, a live curation board and CSV export and import.',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'GBP' },
     publisher: { '@id': `${Astro.url.origin}/#organization` },
   },
@@ -145,6 +160,7 @@ const pageSchema = [
             <li><i class="bad-dot"></i>Developers retype the same game details, again and again.</li>
             <li><i class="bad-dot"></i>Organisers get a spreadsheet of inconsistent answers.</li>
             <li><i class="bad-dot"></i>Nobody can see what has been submitted until it is cleaned up.</li>
+            <li><i class="bad-dot"></i>Entries end up split across forms, inboxes and sheets.</li>
           </ul>
         </div>
         <div class="col card hl" data-hide>
@@ -153,6 +169,7 @@ const pageSchema = [
             <li><i class="ok-dot"></i>Enter a Steam app ID and the answers Steam knows fill in.</li>
             <li><i class="ok-dot"></i>Every entry has the same fields, in the same place.</li>
             <li><i class="ok-dot"></i>A live board shows submissions the moment they arrive.</li>
+            <li><i class="ok-dot"></i>Still want a spreadsheet? Export a clean CSV, or import one back.</li>
           </ul>
         </div>
       </div>
@@ -175,6 +192,14 @@ const pageSchema = [
           <div class="num">{s.n}</div>
           <h3>{s.title}</h3>
           <p class="muted">{s.body}</p>
+        </div>
+      ))}
+    </div>
+    <div class="features">
+      {features.map((f) => (
+        <div class="feature" data-hide>
+          <h3>{f.title}</h3>
+          <p class="muted">{f.body}</p>
         </div>
       ))}
     </div>
@@ -368,6 +393,7 @@ const pageSchema = [
       .from('.track-fill', { scaleX: 0, duration: 1.2, ease: 'power2.inOut' })
       .from(steps, { y: 50, autoAlpha: 0, duration: 0.7, stagger: 0.18, ease: 'power3.out' }, 0)
       .from($$('.num'), { scale: 0, rotate: -30, duration: 0.6, stagger: 0.18, ease: 'back.out(3)' }, 0.2);
+    gsap.from('.feature', { y: 24, autoAlpha: 0, duration: 0.6, stagger: 0.1, ease: 'power3.out', scrollTrigger: { trigger: '.features', start: 'top 85%' } });
 
     // Lift cards slightly on hover.
     const hoverOffs = steps.map((card) => {
@@ -474,6 +500,10 @@ const pageSchema = [
   .how { padding-top: 88px; padding-bottom: 88px; gap: 40px; }
   .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
   .step { gap: 12px; }
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; padding-top: 8px; }
+  .feature { border-top: 2px solid var(--amber); padding-top: 14px; }
+  .feature h3 { font-size: 18px; margin: 0 0 6px; }
+  .feature p { margin: 0; font-size: 15px; line-height: 1.55; }
   .num { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 44px; line-height: 1; color: var(--amber); }
   h3 { font-size: 22px; }
 

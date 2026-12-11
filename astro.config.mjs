@@ -10,6 +10,6 @@ import clerk from '@clerk/astro';
 // https://astro.build/config
 export default defineConfig({
   adapter: netlify(),
-  integrations: [vue(), clerk({ signInUrl: '/login', afterSignOutUrl: '/' })],
+  integrations: [vue(), clerk()],
   output: 'server',
 });

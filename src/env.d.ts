@@ -1,2 +1,11 @@
-/// <reference path="../.astro/types.d.ts" />
-/// <reference types="@clerk/astro/env" />
+/// <reference types="astro/client" />
+
+declare namespace App {
+  interface Locals {
+    user?: Models.User<Models.Preferences>;
+  }
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}

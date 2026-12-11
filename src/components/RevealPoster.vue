@@ -7,10 +7,11 @@ const props = defineProps<{
   title: string; eventId: string; initial: Sub[]; isOwner: boolean; supabaseUrl: string; anonKey: string;
 }>();
 
-const SLOTS = 8;
 const all = ref<Sub[]>([...props.initial]);
-const accepted = computed(() => all.value.filter((s) => s.status === 'accepted').slice(0, SLOTS));
-const revealed = ref(props.isOwner ? 0 : SLOTS); // visitors see the finished poster; owner triggers the reveal
+// Every accepted game gets a slot: there is no fixed number.
+const accepted = computed(() => all.value.filter((s) => s.status === 'accepted'));
+// Visitors see the finished poster; the owner sees numbered slots until they trigger the reveal.
+const revealed = ref(props.isOwner ? 0 : Infinity);
 const running = ref(false);
 let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -19,13 +20,16 @@ function reveal() {
   clearInterval(timer);
   revealed.value = 0;
   running.value = true;
+  const total = accepted.value.length;
+  // About 0.7s per game, but a long lineup still finishes in roughly 15 seconds.
+  const step = Math.max(150, Math.min(700, 15000 / Math.max(total, 1)));
   timer = setInterval(() => {
     revealed.value++;
-    if (revealed.value >= SLOTS) {
+    if (revealed.value >= accepted.value.length) {
       clearInterval(timer);
       running.value = false;
     }
-  }, 700);
+  }, step);
 }
 
 const supabase = createClient(props.supabaseUrl, props.anonKey);
@@ -51,13 +55,14 @@ const tile = (i: number) => accepted.value[i];
     <header>
       <div class="kicker">THE LINEUP</div>
       <h1>{{ title }}</h1>
-      <button v-if="isOwner" class="btn btn-primary btn-lg" :disabled="running" @click="reveal">
+      <button v-if="isOwner && accepted.length" class="btn btn-primary btn-lg" :disabled="running" @click="reveal">
         {{ running ? 'Revealing…' : 'Reveal the lineup' }}
       </button>
     </header>
 
-    <div class="grid">
-      <template v-for="i in SLOTS" :key="i">
+    <p v-if="!accepted.length" class="none muted">No games have been accepted for this event yet.</p>
+    <div v-else class="grid">
+      <template v-for="i in accepted.length" :key="accepted[i - 1].id">
         <div v-if="tile(i - 1) && i <= revealed" class="tile drop">
           <img v-if="tile(i - 1).header_image" :src="tile(i - 1).header_image!" :alt="tile(i - 1).game_name" />
           <div class="cap">
@@ -74,6 +79,7 @@ const tile = (i: number) => accepted.value[i];
 <style scoped>
 .poster { display: flex; flex-direction: column; gap: 40px; }
 header { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; padding-top: 24px; }
+.none { text-align: center; margin: 0; }
 .kicker { color: var(--amber); letter-spacing: .3em; font-weight: 600; font-size: 14px; }
 h1 { font-size: 72px; line-height: 1; letter-spacing: -0.02em; text-transform: uppercase; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }

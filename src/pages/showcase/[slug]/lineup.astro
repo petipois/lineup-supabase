@@ -9,9 +9,10 @@ const { slug } = Astro.params;
 const event = await getLiveEvent(slug);
 if (!event) return new Response('Event not found', { status: 404 });
 
-const subs = await getPublicSubmissions(event.id, 'accepted');
 const isOwner = checkOwner(event, Astro.locals.auth().userId);
 const closed = isClosed(event);
+// The lineup stays hidden while submissions are open: accepted games aren't even sent to the page.
+const subs = closed ? await getPublicSubmissions(event.id, 'accepted') : [];
 ---
 <Base
   title={`${event.title}: the lineup · Lineup`}
@@ -22,15 +23,42 @@ const closed = isClosed(event);
     {isOwner && <a href={`/showcase/${slug}/manage`} class="btn btn-ghost">Manage</a>}
   </Nav>
   <main class="wrap stack" style="padding-bottom:72px;gap:24px">
-    {!closed && event.closes_at && <Countdown client:load closesAt={event.closes_at} />}
-    <RevealPoster
-      client:load
-      title={event.title}
-      eventId={event.id}
-      initial={subs}
-      isOwner={isOwner}
-      supabaseUrl={publicConfig.supabaseUrl}
-      anonKey={publicConfig.anonKey}
-    />
+    {closed ? (
+      <RevealPoster
+        client:load
+        title={event.title}
+        eventId={event.id}
+        initial={subs}
+        isOwner={isOwner}
+        supabaseUrl={publicConfig.supabaseUrl}
+        anonKey={publicConfig.anonKey}
+      />
+    ) : (
+      <div class="waiting stack">
+        <div class="kicker">THE LINEUP</div>
+        <h1>{event.title}</h1>
+        <div class="card stack note">
+          <h2>Reveal not available yet</h2>
+          <p class="muted">
+            {event.title} is still accepting submissions. The lineup will be revealed here once submissions close.
+          </p>
+          {isOwner
+            ? <p class="muted small">You can keep accepting games on your <a href={`/showcase/${slug}/manage`}>manage page</a>. The reveal button appears here when submissions close.</p>
+            : <a href={`/showcase/${slug}`} class="btn btn-primary">Submit a game</a>}
+        </div>
+        {event.closes_at && <Countdown client:load closesAt={event.closes_at} />}
+      </div>
+    )}
   </main>
 </Base>
+
+<style>
+  .waiting { align-items: center; text-align: center; gap: 20px; padding-top: 24px; }
+  .kicker { color: var(--amber); letter-spacing: .3em; font-weight: 600; font-size: 14px; }
+  h1 { font-size: 72px; line-height: 1; letter-spacing: -0.02em; text-transform: uppercase; }
+  .note { align-items: center; gap: 12px; max-width: 560px; }
+  .note h2 { font-size: 22px; }
+  .note p { margin: 0; }
+  .small { font-size: 14px; }
+  @media (max-width: 640px) { h1 { font-size: 40px; } }
+</style>

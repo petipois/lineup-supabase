@@ -70,7 +70,7 @@ const closed = isClosed(event);
       {!closed && event.closes_at && <div class="when"><Countdown client:load closesAt={event.closes_at} /></div>}
       <div class="card stack note">
         <h2>How it works</h2>
-        <p class="muted small">Enter your Steam app ID and the form fills itself in. The organiser reviews every game, and the final lineup is revealed on <a href={`/showcase/${slug}/lineup`}>the lineup page</a>.</p>
+        <p class="muted small">Enter your Steam app ID and the form fills itself in. The organiser reviews every game, and the final lineup is revealed on <a href={`/showcase/${slug}/lineup`}>the lineup page</a> once submissions close.</p>
       </div>
     </aside>
   </section>

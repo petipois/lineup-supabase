@@ -1,3 +1,46 @@
+/* Steam helpers. Safe to import in the browser (no server-only code), except fetchSteam,
+   which must run on the server: Steam's store API does not allow browser requests. */
+
+/** Steam details an organiser's question can be filled from. */
+export const STEAM_FIELDS = {
+  description: 'Short description',
+  about: 'About the game',
+  genres: 'Genres',
+  features: 'Features (single-player, co-op…)',
+  platforms: 'Platforms',
+  release_date: 'Release date',
+  developers: 'Developer',
+  publishers: 'Publisher',
+  price: 'Price',
+  website: 'Website',
+  store_url: 'Steam store page',
+  trailer: 'Trailer',
+  screenshot: 'Screenshot',
+} as const;
+
+export type SteamField = keyof typeof STEAM_FIELDS;
+export const isSteamField = (v: unknown): v is SteamField => typeof v === 'string' && v in STEAM_FIELDS;
+
+/** Guess which Steam detail answers a question, from its wording. Organisers can override it. */
+const GUESSES: [RegExp, SteamField][] = [
+  [/trailer|video/i, 'trailer'],
+  [/screenshot|image/i, 'screenshot'],
+  [/steam (store |page|link|url)|store (page|link)/i, 'store_url'],
+  [/website|site\b|homepage/i, 'website'],
+  [/publisher/i, 'publishers'],
+  [/developer|studio|team name/i, 'developers'],
+  [/release|launch date|launch/i, 'release_date'],
+  [/platform|windows|mac|linux|os\b/i, 'platforms'],
+  [/genre/i, 'genres'],
+  [/feature|multiplayer|co-?op|single.?player/i, 'features'],
+  [/price|cost/i, 'price'],
+  [/about|tell us|describe|description|pitch|summary|what is (your|the) game/i, 'description'],
+];
+export function guessSteamField(label: string): SteamField | null {
+  for (const [re, field] of GUESSES) if (re.test(label)) return field;
+  return null;
+}
+
 export type SteamGame = {
   steam_app_id: number;
   game_name: string;
@@ -5,28 +48,70 @@ export type SteamGame = {
   short_description: string;
   release_date: string;
   developers: string;
+  /** Answers for questions linked to Steam, keyed by SteamField. Empty where Steam has nothing. */
+  details: Record<SteamField, string>;
 };
 
-/** Accepts a store URL (…/app/123456/…) or a bare app ID. */
+/** Developers enter the numeric Steam app ID only. */
 export function parseAppId(input: string): number | null {
-  const m = input.match(/app\/(\d+)/) ?? input.trim().match(/^(\d+)$/);
+  const m = String(input ?? '').trim().match(/^(\d{1,10})$/);
   return m ? Number(m[1]) : null;
 }
 
-/** Server side only: Steam's store API does not allow browser requests. */
+const stripHtml = (html: string) =>
+  html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|li|h\d)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+/** Server side only. */
 export async function fetchSteam(appId: number): Promise<SteamGame | null> {
-  const res = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appId}&l=english`);
+  const res = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appId}&l=english&cc=gb`);
   if (!res.ok) return null;
-  const json = await res.json();
+  const json = await res.json().catch(() => null);
   const entry = json?.[appId];
   if (!entry?.success) return null;
   const g = entry.data;
+
+  const join = (xs: unknown) => (Array.isArray(xs) ? xs.filter(Boolean).join(', ') : '');
+  const platforms = Object.entries(g.platforms ?? {})
+    .filter(([, on]) => on)
+    .map(([p]) => ({ windows: 'Windows', mac: 'macOS', linux: 'Linux' })[p] ?? p);
+  const movie = g.movies?.[0];
+  const trailer = movie?.mp4?.max ?? movie?.webm?.max ?? movie?.hls_h264 ?? movie?.dash_h264 ?? '';
+  const price = g.is_free ? 'Free' : (g.price_overview?.final_formatted ?? '');
+
+  const details: Record<SteamField, string> = {
+    description: stripHtml(g.short_description ?? ''),
+    about: stripHtml(g.about_the_game ?? '').slice(0, 2000),
+    genres: join((g.genres ?? []).map((x: { description: string }) => x.description)),
+    features: join((g.categories ?? []).map((x: { description: string }) => x.description)),
+    platforms: platforms.join(', '),
+    release_date: g.release_date?.date ?? (g.release_date?.coming_soon ? 'Coming soon' : ''),
+    developers: join(g.developers),
+    publishers: join(g.publishers),
+    price,
+    website: g.website ?? '',
+    store_url: `https://store.steampowered.com/app/${appId}`,
+    trailer,
+    screenshot: g.screenshots?.[0]?.path_full ?? '',
+  };
+
   return {
     steam_app_id: appId,
     game_name: g.name,
     header_image: g.header_image,
-    short_description: g.short_description ?? '',
-    release_date: g.release_date?.date ?? '',
-    developers: (g.developers ?? []).join(', '),
+    short_description: details.description,
+    release_date: details.release_date,
+    developers: details.developers,
+    details,
   };
 }

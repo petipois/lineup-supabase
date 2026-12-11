@@ -4,7 +4,7 @@ import Nav from '../components/Nav.astro';
 
 const steps = [
   { n: '1', title: 'Create your event', body: 'Sign in, add a title, a closing date and the questions you want to ask developers.' },
-  { n: '2', title: 'Developers submit', body: 'No account needed. They paste a Steam link, add an email, answer your questions and send their game in.' },
+  { n: '2', title: 'Developers submit', body: 'No account needed. They enter their Steam app ID, the matching answers fill in from Steam, and they add an email and answer the rest.' },
   { n: '3', title: 'Curate live', body: 'Entries appear on your board instantly. Accept or reject with one click.' },
 ];
 ---
@@ -30,7 +30,7 @@ const steps = [
     <div class="copy stack">
       <div class="pill amber" data-hide>For Steam festivals and showcases</div>
       <h1 data-hide>Steam festival submissions, <span class="hl-word">simplified.<svg class="underline" viewBox="0 0 300 16" preserveAspectRatio="none" aria-hidden="true"><path d="M4 11 C 70 3, 160 3, 296 9" fill="none" stroke="var(--amber)" stroke-width="5" stroke-linecap="round" /></svg></span></h1>
-      <p class="lead muted" data-hide>Organisers get an event page in a minute. Developers paste a Steam link and the form fills itself in.</p>
+      <p class="lead muted" data-hide>Organisers get an event page in a minute. Developers enter their Steam app ID and the form fills itself in.</p>
       <div class="row ctas" data-hide>
         <a href="/new" class="btn btn-primary btn-lg">Create an event</a>
         <a href="/showcase/demo" class="btn btn-ghost btn-lg">See an event page</a>
@@ -39,8 +39,8 @@ const steps = [
     </div>
 
     <div class="mock card stack" data-hide>
-      <div class="small muted label">Steam store link</div>
-      <div class="fake-input"><span class="typed">store.steampowered.com/app/YOUR_APP_ID</span><span class="caret" aria-hidden="true"></span></div>
+      <div class="small muted label">Steam app ID</div>
+      <div class="fake-input"><span class="typed">YOUR_APP_ID</span><span class="caret" aria-hidden="true"></span></div>
       <div class="ok small">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="#7EE0A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
         Filled in from Steam
@@ -58,7 +58,7 @@ const steps = [
           <span class="chip">Genre</span><span class="chip">Tag</span><span class="chip">Tag</span>
         </div>
       </div>
-      <p class="muted small">Then answer the organiser's questions and submit.</p>
+      <p class="muted small">Then add an email, answer the rest and tick the captcha.</p>
     </div>
   </section>
   </div>
@@ -78,7 +78,7 @@ const steps = [
         <div class="col card hl" data-hide>
           <div class="tag amber">WITH LINEUP</div>
           <ul>
-            <li><i class="ok-dot"></i>Paste a Steam link and the game's details fill in.</li>
+            <li><i class="ok-dot"></i>Enter a Steam app ID and the answers Steam knows fill in.</li>
             <li><i class="ok-dot"></i>Every entry has the same fields, in the same place.</li>
             <li><i class="ok-dot"></i>A live board shows submissions the moment they arrive.</li>
           </ul>
@@ -152,9 +152,9 @@ const steps = [
     const art = $('.art', mock);
     const label = $('.capsule-label', mock);
     const examples = [
-      { url: 'store.steampowered.com/app/2871040/Lantern_Keeper', name: 'Lantern Keeper', by: 'Moth & Ember · Q2 2027', tags: ['Cozy', 'Puzzle', 'Adventure'], hue: 32 },
-      { url: 'store.steampowered.com/app/3105520/Orbital_Gardens', name: 'Orbital Gardens', by: 'Tiny Comet Games · Coming soon', tags: ['Sim', 'Space', 'Relaxing'], hue: 200 },
-      { url: 'store.steampowered.com/app/2650990/Rune_Rally', name: 'Rune Rally', by: 'Bramble Forge · 12 Mar 2027', tags: ['Racing', 'Roguelite', 'Co-op'], hue: 290 },
+      { url: '2871040', name: 'Lantern Keeper', by: 'Moth & Ember · Q2 2027', tags: ['Cozy', 'Puzzle', 'Adventure'], hue: 32 },
+      { url: '3105520', name: 'Orbital Gardens', by: 'Tiny Comet Games · Coming soon', tags: ['Sim', 'Space', 'Relaxing'], hue: 200 },
+      { url: '2650990', name: 'Rune Rally', by: 'Bramble Forge · 12 Mar 2027', tags: ['Racing', 'Roguelite', 'Co-op'], hue: 290 },
     ];
 
     const demo = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 0.4 });
@@ -162,7 +162,7 @@ const steps = [
       demo
         .set(art, { '--hue': ex.hue })
         .to(typed, { text: '', duration: 0.35, ease: 'none' })
-        .to(typed, { text: ex.url, duration: ex.url.length * 0.028, ease: 'none' })
+        .to(typed, { text: ex.url, duration: ex.url.length * 0.09, ease: 'none' })
         .fromTo(ok, { autoAlpha: 0, x: -8 }, { autoAlpha: 1, x: 0, duration: 0.35, ease: 'back.out(2)' }, '+=0.2')
         .to(label, { autoAlpha: 0, duration: 0.2 }, '<')
         .fromTo(art, { clipPath: 'inset(0 100% 0 0 round 8px)' }, { clipPath: 'inset(0 0% 0 0 round 8px)', duration: 0.6, ease: 'power3.inOut' }, '<')

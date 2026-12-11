@@ -1,11 +1,20 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { STEAM_FIELDS, type SteamField } from '../lib/steam';
 
-type Field = { id: string; label: string; kind: 'text' | 'longtext' | 'url'; required: boolean };
-const props = defineProps<{ slug: string; fields: Field[] }>();
+type Field = { id: string; label: string; kind: 'text' | 'longtext' | 'url'; required: boolean; steam: SteamField | null };
+type Game = {
+  steam_app_id: number;
+  game_name: string;
+  header_image: string;
+  release_date: string;
+  developers: string;
+  details: Record<SteamField, string>;
+};
+const props = defineProps<{ slug: string; fields: Field[]; recaptchaSiteKey?: string }>();
 
 const steam = ref('');
-const game = ref<any>(null);
+const game = ref<Game | null>(null);
 const steamError = ref('');
 const fetching = ref(false);
 const email = ref('');
@@ -14,44 +23,124 @@ const submitting = ref(false);
 const error = ref('');
 const done = ref(false);
 
-let timer: ReturnType<typeof setTimeout>;
+const steamFields = computed(() => props.fields.filter((f) => f.steam));
+const ownFields = computed(() => props.fields.filter((f) => !f.steam));
+// Steam details that are usually a paragraph or more.
+const longSteam: SteamField[] = ['description', 'about', 'features'];
 
-// Autofill: as soon as the input looks like a store link or app ID, fetch the game.
-watch(steam, (v) => {
+/* ───── Steam app ID → game details ───── */
+
+let timer: ReturnType<typeof setTimeout>;
+let lastFetched = '';
+watch(steam, (raw) => {
   clearTimeout(timer);
-  game.value = null;
   steamError.value = '';
-  if (!/app\/\d+|^\s*\d+\s*$/.test(v)) return;
-  timer = setTimeout(fetchGame, 350);
+  const v = raw.trim();
+  if (!v) return (game.value = null);
+  if (!/^\d+$/.test(v)) {
+    game.value = null;
+    steamError.value = /app\/\d+/.test(v)
+      ? 'Enter just the app ID: the number after /app/ in your store link.'
+      : 'Your Steam app ID is numbers only.';
+    return;
+  }
+  if (v === lastFetched) return;
+  timer = setTimeout(fetchGame, 400);
 });
 
+// What autofill last put in each field, so a new game replaces it but never the developer's own edits.
+const autofilled: Record<string, string> = {};
+
 async function fetchGame() {
+  const id = steam.value.trim();
   fetching.value = true;
   try {
-    const res = await fetch('/api/steam?q=' + encodeURIComponent(steam.value));
+    const res = await fetch('/api/steam?q=' + encodeURIComponent(id));
     if (!res.ok) throw new Error();
-    game.value = await res.json();
+    const g: Game = await res.json();
+    if (steam.value.trim() !== id) return; // Typed something else meanwhile.
+    lastFetched = id;
+    game.value = g;
+    for (const f of steamFields.value) {
+      const current = answers.value[f.id] ?? '';
+      if (!current || current === autofilled[f.id]) {
+        answers.value[f.id] = g.details[f.steam!] ?? '';
+        autofilled[f.id] = answers.value[f.id];
+      }
+    }
   } catch {
-    steamError.value = "We couldn't find that game on Steam.";
+    game.value = null;
+    steamError.value = "We couldn't find that app ID on Steam.";
   } finally {
     fetching.value = false;
   }
 }
 
+/* ───── reCAPTCHA v2 checkbox ───── */
+
+const captchaEl = ref<HTMLElement | null>(null);
+const captcha = ref('');
+let widgetId: number | null = null;
+declare global {
+  interface Window { grecaptcha?: any; __lineupCaptchaReady?: () => void }
+}
+
+function renderCaptcha() {
+  if (!captchaEl.value || widgetId !== null || !window.grecaptcha?.render) return;
+  widgetId = window.grecaptcha.render(captchaEl.value, {
+    sitekey: props.recaptchaSiteKey,
+    theme: 'dark',
+    callback: (t: string) => (captcha.value = t),
+    'expired-callback': () => (captcha.value = ''),
+    'error-callback': () => (captcha.value = ''),
+  });
+}
+function resetCaptcha() {
+  captcha.value = '';
+  if (widgetId !== null) window.grecaptcha?.reset(widgetId);
+}
+
+onMounted(() => {
+  if (!props.recaptchaSiteKey) return;
+  if (window.grecaptcha?.render) return renderCaptcha();
+  window.__lineupCaptchaReady = renderCaptcha;
+  if (!document.getElementById('recaptcha-js')) {
+    const s = document.createElement('script');
+    s.id = 'recaptcha-js';
+    s.src = 'https://www.google.com/recaptcha/api.js?onload=__lineupCaptchaReady&render=explicit';
+    s.async = true;
+    s.defer = true;
+    document.head.appendChild(s);
+  }
+});
+
+const needsCaptcha = computed(() => !!props.recaptchaSiteKey);
+const canSubmit = computed(() => !!game.value && !submitting.value && (!needsCaptcha.value || !!captcha.value));
+
+/* ───── submit ───── */
+
 async function submit() {
   error.value = '';
+  if (needsCaptcha.value && !captcha.value) return (error.value = 'Please tick "I\'m not a robot".');
   submitting.value = true;
   try {
     const res = await fetch('/api/submit', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ slug: props.slug, steam: steam.value, email: email.value, answers: answers.value }),
+      body: JSON.stringify({
+        slug: props.slug,
+        steam: steam.value.trim(),
+        email: email.value,
+        answers: answers.value,
+        captcha: captcha.value,
+      }),
     });
     const json = await res.json();
     if (!res.ok) throw new Error(json.error ?? 'Something went wrong.');
     done.value = true;
   } catch (e: any) {
     error.value = e.message;
+    resetCaptcha(); // Tokens are single use.
   } finally {
     submitting.value = false;
   }
@@ -69,10 +158,20 @@ async function submit() {
 
     <form v-else class="form" @submit.prevent="submit">
       <div class="field">
-        <label for="steam">Steam store link or app ID</label>
-        <input id="steam" v-model="steam" type="text" placeholder="store.steampowered.com/app/…" autocomplete="off" />
+        <label for="steam">Steam app ID <span class="req">*</span></label>
+        <input
+          id="steam"
+          v-model="steam"
+          type="text"
+          inputmode="numeric"
+          pattern="\d+"
+          placeholder="e.g. 2871040"
+          autocomplete="off"
+          required
+        />
         <span v-if="fetching" class="hint">Fetching from Steam…</span>
-        <span v-if="steamError" class="hint bad">{{ steamError }}</span>
+        <span v-else-if="steamError" class="hint bad">{{ steamError }}</span>
+        <span v-else-if="!game" class="hint">The number in your store link: store.steampowered.com/app/<b>2871040</b>/…</span>
       </div>
 
       <div v-if="game" class="preview">
@@ -84,20 +183,47 @@ async function submit() {
         </div>
       </div>
 
-      <div class="field">
-        <label for="email">Contact email <span class="req">*</span></label>
-        <input id="email" v-model="email" type="email" placeholder="you@studio.com" required />
-        <span class="hint">Only the organiser sees this. We'll email you if you're accepted or not.</span>
-      </div>
+      <section v-if="game && steamFields.length" class="group">
+        <h3>From your Steam page</h3>
+        <p class="hint">Check these and edit if needed.</p>
+        <div v-for="f in steamFields" :key="f.id" class="field">
+          <label :for="'f-' + f.id">
+            {{ f.label }} <span v-if="f.required" class="req">*</span>
+            <span class="tag" :class="answers[f.id] ? 'ok' : 'missing'">
+              {{ answers[f.id] ? 'From Steam' : 'Not on Steam' }}
+            </span>
+          </label>
+          <textarea
+            v-if="f.kind === 'longtext' || longSteam.includes(f.steam!)"
+            :id="'f-' + f.id"
+            v-model="answers[f.id]"
+            rows="4"
+            :required="f.required"
+          ></textarea>
+          <input v-else :id="'f-' + f.id" v-model="answers[f.id]" type="text" :placeholder="f.kind === 'url' ? 'https://' : ''" :required="f.required" />
+          <span v-if="!answers[f.id]" class="hint">Steam has no {{ STEAM_FIELDS[f.steam!].toLowerCase() }} for this game. Please answer it yourself.</span>
+        </div>
+      </section>
 
-      <div v-for="f in fields" :key="f.id" class="field">
-        <label :for="'f-' + f.id">{{ f.label }} <span v-if="f.required" class="req">*</span></label>
-        <textarea v-if="f.kind === 'longtext'" :id="'f-' + f.id" v-model="answers[f.id]" rows="4" :required="f.required"></textarea>
-        <input v-else :id="'f-' + f.id" v-model="answers[f.id]" :type="'text'" :placeholder="f.kind === 'url' ? 'https://' : ''" :required="f.required" />
-      </div>
+      <section class="group">
+        <h3>Your details</h3>
+        <div class="field">
+          <label for="email">Contact email <span class="req">*</span></label>
+          <input id="email" v-model="email" type="email" placeholder="you@studio.com" autocomplete="email" required />
+          <span class="hint">Only the organiser sees this. We'll email you if you're accepted or not.</span>
+        </div>
+
+        <div v-for="f in ownFields" :key="f.id" class="field">
+          <label :for="'f-' + f.id">{{ f.label }} <span v-if="f.required" class="req">*</span></label>
+          <textarea v-if="f.kind === 'longtext'" :id="'f-' + f.id" v-model="answers[f.id]" rows="4" :required="f.required"></textarea>
+          <input v-else :id="'f-' + f.id" v-model="answers[f.id]" :type="f.kind === 'url' ? 'url' : 'text'" :placeholder="f.kind === 'url' ? 'https://' : ''" :required="f.required" />
+        </div>
+      </section>
+
+      <div v-if="needsCaptcha" ref="captchaEl" class="captcha"></div>
 
       <p v-if="error" class="hint bad">{{ error }}</p>
-      <button class="btn btn-primary btn-lg" type="submit" :disabled="submitting || !game">
+      <button class="btn btn-primary btn-lg" type="submit" :disabled="!canSubmit">
         {{ submitting ? 'Submitting…' : 'Submit game' }}
       </button>
       <p class="hint">No account needed. Submitting is free.</p>
@@ -108,11 +234,18 @@ async function submit() {
 <style scoped>
 .form { display: flex; flex-direction: column; gap: 22px; }
 h2 { font-size: 24px; }
+h3 { font-size: 17px; margin: 0; }
+.group { display: flex; flex-direction: column; gap: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.group > .hint { margin-top: -12px; }
 .preview { display: flex; gap: 14px; align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
 .thumb { flex: none; width: 128px; }
 .name { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 18px; }
 .hint { font-size: 13px; color: var(--muted); }
 .hint.ok, .ok { color: var(--ok); }
 .hint.bad { color: var(--bad); }
+.tag { margin-left: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.03em; border-radius: 999px; padding: 2px 8px; vertical-align: 1px; }
+.tag.ok { background: var(--ok-bg); color: var(--ok); }
+.tag.missing { background: var(--chip); color: var(--muted); }
+.captcha { min-height: 78px; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

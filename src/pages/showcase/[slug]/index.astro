@@ -41,7 +41,7 @@ const closed = isClosed(event);
             <p class="muted">This event is no longer taking games. See who made it on <a href={`/showcase/${slug}/lineup`}>the lineup</a>.</p>
           </div>
         )
-        : <SubmitForm client:load slug={slug!} fields={fields ?? []} />}
+        : <SubmitForm client:load slug={slug!} fields={fields ?? []} recaptchaSiteKey={import.meta.env.PUBLIC_RECAPTCHA_SITE_KEY} />}
     </div>
     <div class="right">
       <LiveBoard

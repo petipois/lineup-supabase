@@ -95,6 +95,52 @@ export async function getOwnedEvents(userId: string | null | undefined) {
     .sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')));
 }
 
+/** Organisers can run one event for now; wanting more puts them on the waitlist. */
+export const MAX_EVENTS_PER_ORGANISER = 1;
+
+export async function countOwnedEvents(userId: string) {
+  const { count } = await admin.from('lineup_events').select('id', { count: 'exact', head: true }).eq('owner_id', userId);
+  return count ?? 0;
+}
+
+export const WAITLIST_OPTIONS = {
+  events_per_year: ['2', '3-5', '6-10', '10+'],
+  price_per_event: ['0', '1-10', '10-20', '20-30', '30+'],
+  billing: ['per_event', 'yearly', 'either'],
+} as const;
+
+/** Saves (or updates) the organiser's waitlist answers. */
+export async function joinWaitlist(
+  userId: string,
+  input: { email: unknown; events_per_year: unknown; price_per_event: unknown; billing: unknown; notes: unknown },
+) {
+  const email = String(input.email ?? '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return { ok: false as const, error: 'Enter a valid email.' };
+  const pick = <T extends readonly string[]>(v: unknown, allowed: T) => (allowed.includes(v as string) ? (v as T[number]) : null);
+  const row = {
+    user_id: userId,
+    email,
+    events_per_year: pick(input.events_per_year, WAITLIST_OPTIONS.events_per_year),
+    price_per_event: pick(input.price_per_event, WAITLIST_OPTIONS.price_per_event),
+    billing: pick(input.billing, WAITLIST_OPTIONS.billing),
+    notes: String(input.notes ?? '').trim().slice(0, 2000) || null,
+    current_events: await countOwnedEvents(userId),
+  };
+  if (!row.events_per_year || !row.price_per_event || !row.billing) return { ok: false as const, error: 'Please answer each question.' };
+  const { error } = await admin.from('lineup_waitlist').upsert(row, { onConflict: 'user_id' });
+  if (error) {
+    console.error('[waitlist] save failed', error);
+    return { ok: false as const, error: 'Could not save your answers. Please try again.' };
+  }
+  return { ok: true as const };
+}
+
+/** The organiser's waitlist entry, if they have joined. */
+export async function getWaitlistEntry(userId: string) {
+  const { data } = await admin.from('lineup_waitlist').select('*').eq('user_id', userId).maybeSingle();
+  return data;
+}
+
 /** True when the signed-in Clerk user owns this event. */
 export function isOwner(event: { owner_id: string | null }, userId: string | null | undefined) {
   return !!userId && event.owner_id === userId;

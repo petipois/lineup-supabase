@@ -2,24 +2,53 @@
 import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
 import NewEventForm from '../components/NewEventForm.vue';
+import WaitlistModal from '../components/WaitlistModal.vue';
+import { countOwnedEvents, getWaitlistEntry, MAX_EVENTS_PER_ORGANISER } from '../lib/supabase';
 
 export const prerender = false;
 
 // Organisers must be signed in with Clerk to create an event.
 const { userId, redirectToSignIn } = Astro.locals.auth();
 if (!userId) return redirectToSignIn({ returnBackUrl: Astro.url.href });
+
+// One event per organiser for now: past the limit, show the waitlist instead of the form.
+const atLimit = (await countOwnedEvents(userId)) >= MAX_EVENTS_PER_ORGANISER;
+const user = atLimit ? await Astro.locals.currentUser() : null;
+const entry = atLimit ? await getWaitlistEntry(userId) : null;
 ---
 <Base title="Create an event · Lineup" noindex>
   <Nav />
 
   <main class="wrap page">
-    <h1>Create an event</h1>
-    <p class="muted">Free. Your page goes live as soon as you create it.</p>
-    <NewEventForm client:load />
+    {atLimit ? (
+      <>
+        <h1>You already have an event</h1>
+        <p class="muted">
+          Each organiser can run one event for now. Multiple events are on the way: join the waitlist and tell us what you'd need.
+        </p>
+        <div class="row actions">
+          <WaitlistModal
+            client:load
+            autoOpen
+            label={entry ? 'Update my waitlist answers' : 'Join the waitlist'}
+            email={user?.primaryEmailAddress?.emailAddress ?? null}
+            entry={entry}
+          />
+          <a href="/events" class="btn btn-ghost">Back to my event</a>
+        </div>
+      </>
+    ) : (
+      <>
+        <h1>Create an event</h1>
+        <p class="muted">Free. Your page goes live as soon as you create it.</p>
+        <NewEventForm client:load />
+      </>
+    )}
   </main>
 </Base>
 
 <style>
   .page { max-width: 760px; padding-top: 40px; padding-bottom: 72px; display: flex; flex-direction: column; gap: 12px; }
   .page h1 { font-size: 40px; }
+  .actions { gap: 10px; margin-top: 8px; flex-wrap: wrap; }
 </style>

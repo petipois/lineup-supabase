@@ -24,6 +24,8 @@ export default defineConfig({
       SUPABASE_SERVICE_KEY: envField.string({ ...runtime }),
       PUBLIC_RECAPTCHA_SITE_KEY: envField.string({ ...runtime, optional: true }),
       RECAPTCHA_SECRET_KEY: envField.string({ ...runtime, optional: true }),
+      // Google Analytics 4 measurement ID (G-XXXXXXX). Analytics is off when unset.
+      PUBLIC_GA_MEASUREMENT_ID: envField.string({ ...runtime, optional: true }),
     },
   },
 });

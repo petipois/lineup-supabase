@@ -9,7 +9,7 @@ export const prerender = false;
 const { userId, redirectToSignIn } = Astro.locals.auth();
 if (!userId) return redirectToSignIn({ returnBackUrl: Astro.url.href });
 ---
-<Base title="Create an event · Lineup">
+<Base title="Create an event · Lineup" noindex>
   <Nav />
 
   <main class="wrap page">

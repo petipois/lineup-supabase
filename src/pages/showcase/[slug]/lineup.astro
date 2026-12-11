@@ -13,7 +13,10 @@ const subs = await getPublicSubmissions(event.id, 'accepted');
 const isOwner = checkOwner(event, Astro.locals.auth().userId);
 const closed = isClosed(event);
 ---
-<Base title={`${event.title} lineup`}>
+<Base
+  title={`${event.title}: the lineup · Lineup`}
+  description={`The games selected for ${event.title}.${event.description ? ` ${event.description}` : ''}`}
+>
   <Nav>
     <a href={`/showcase/${slug}`} class="muted">Event page</a>
     {isOwner && <a href={`/showcase/${slug}/manage`} class="btn btn-ghost">Manage</a>}

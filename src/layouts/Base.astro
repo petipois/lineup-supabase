@@ -1,16 +1,160 @@
 ---
 import '../styles/global.css';
-const { title = 'Lineup', description = 'Steam festival submissions, simplified.' } = Astro.props;
+import { PUBLIC_GA_MEASUREMENT_ID } from 'astro:env/server';
+
+/*
+ * Every page's <head>: SEO, Open Graph / Twitter cards, structured data for search
+ * and answer engines (JSON-LD), and Google Analytics behind a consent banner.
+ */
+interface Props {
+  title?: string;
+  description?: string | null;
+  /** Share image: absolute URL or a path under /public. 1200×630 works everywhere. */
+  image?: string | null;
+  imageAlt?: string;
+  type?: 'website' | 'article';
+  /** Keep organiser-only and form pages out of search results. */
+  noindex?: boolean;
+  /** Extra schema.org objects for this page, added after the site-wide ones. */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const SITE_NAME = 'Lineup';
+const DEFAULT_DESCRIPTION =
+  'Lineup is a free submission page for Steam festivals and showcases. Developers enter their Steam app ID, the form fills itself in from Steam, and organisers curate a live board.';
+
+const {
+  title = `${SITE_NAME} · Steam festival submissions, simplified`,
+  description,
+  image = '/og.png',
+  imageAlt = 'Lineup: Steam festival submissions, simplified.',
+  type = 'website',
+  noindex = false,
+  jsonLd = [],
+} = Astro.props;
+
+// Netlify serves the real host, so this works on deploy previews and custom domains alike.
+const origin = Astro.site?.origin ?? Astro.url.origin;
+const canonical = new URL(Astro.url.pathname, origin).href;
+const desc = (description?.trim() || DEFAULT_DESCRIPTION).replace(/\s+/g, ' ').slice(0, 300);
+const imageUrl = image ? new URL(image, origin).href : null;
+
+const siteSchema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': `${origin}/#website`,
+    name: SITE_NAME,
+    url: `${origin}/`,
+    description: DEFAULT_DESCRIPTION,
+    publisher: { '@id': `${origin}/#organization` },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    '@id': `${origin}/#organization`,
+    name: SITE_NAME,
+    url: `${origin}/`,
+    logo: `${origin}/favicon.svg`,
+  },
+];
+const schemas = [...siteSchema, ...(Array.isArray(jsonLd) ? jsonLd : [jsonLd])];
+// Stop "</script>" inside text from closing the tag early.
+const ldJson = JSON.stringify(schemas).replace(/</g, '\\u003c');
+
+const gaId = PUBLIC_GA_MEASUREMENT_ID?.trim() || null;
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={description} />
     <title>{title}</title>
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={canonical} />
+    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'} />
+    <meta name="theme-color" content="#0f1115" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="sitemap" href="/sitemap.xml" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="en_GB" />
+    {imageUrl && <meta property="og:image" content={imageUrl} />}
+    {imageUrl && <meta property="og:image:alt" content={imageAlt} />}
+    {imageUrl && image === '/og.png' && <meta property="og:image:width" content="1200" />}
+    {imageUrl && image === '/og.png' && <meta property="og:image:height" content="630" />}
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content={imageUrl ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={desc} />
+    {imageUrl && <meta name="twitter:image" content={imageUrl} />}
+    {imageUrl && <meta name="twitter:image:alt" content={imageAlt} />}
+
+    <!-- Structured data for search and answer engines -->
+    <script type="application/ld+json" set:html={ldJson} />
+
+    {gaId && (
+      <>
+        <!-- Google Analytics with Consent Mode v2: no analytics cookies until the visitor accepts. -->
+        <script is:inline define:vars={{ gaId }}>
+          window.dataLayer = window.dataLayer || [];
+          function gtag() { dataLayer.push(arguments); }
+          window.gtag = gtag;
+          const choice = localStorage.getItem('lineup-consent');
+          gtag('consent', 'default', {
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            ad_personalization: 'denied',
+            analytics_storage: choice === 'granted' ? 'granted' : 'denied',
+          });
+          gtag('js', new Date());
+          gtag('config', gaId);
+        </script>
+        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`}></script>
+      </>
+    )}
   </head>
   <body>
     <slot />
+
+    {gaId && (
+      <div id="consent" class="consent card" role="dialog" aria-live="polite" aria-label="Cookie consent" hidden>
+        <p>We use Google Analytics cookies to see how Lineup is used. No ads, nothing sold.</p>
+        <div class="consent-actions">
+          <button type="button" class="btn btn-sm btn-ghost" data-consent="denied">Decline</button>
+          <button type="button" class="btn btn-sm btn-primary" data-consent="granted">Accept</button>
+        </div>
+      </div>
+      <script is:inline>
+        (() => {
+          const box = document.getElementById('consent');
+          if (!box || localStorage.getItem('lineup-consent')) return;
+          box.hidden = false;
+          box.addEventListener('click', (e) => {
+            const choice = e.target.closest('[data-consent]')?.dataset.consent;
+            if (!choice) return;
+            localStorage.setItem('lineup-consent', choice);
+            window.gtag?.('consent', 'update', { analytics_storage: choice });
+            box.hidden = true;
+          });
+        })();
+      </script>
+    )}
   </body>
 </html>
+
+<style>
+  .consent { position: fixed; z-index: 50; left: 16px; right: 16px; bottom: 16px; max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 16px; padding: 14px 16px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); }
+  .consent[hidden] { display: none; }
+  .consent p { margin: 0; font-size: 14px; }
+  .consent-actions { display: flex; gap: 8px; flex: none; }
+  @media (max-width: 520px) { .consent { flex-direction: column; align-items: stretch; } .consent-actions .btn { flex: 1; } }
+</style>

@@ -7,10 +7,58 @@ const steps = [
   { n: '2', title: 'Developers submit', body: 'No account needed. They enter their Steam app ID, the matching answers fill in from Steam, and they add an email and answer the rest.' },
   { n: '3', title: 'Curate live', body: 'Entries appear on your board instantly. Accept or reject with one click.' },
 ];
+
+// Shown on the page and sent as FAQPage data, so answer engines quote exactly what visitors read.
+const faqs = [
+  {
+    q: 'What is Lineup?',
+    a: 'Lineup is a submission page for Steam festivals and showcases. Organisers create an event page in a minute, developers submit their games to it, and every entry lands on a live board the organiser curates.',
+  },
+  {
+    q: 'How do developers submit a game?',
+    a: 'They enter their Steam app ID. Lineup pulls the game\'s name, capsule image and developer from Steam, fills in any questions the organiser linked to Steam, and the developer adds a contact email and answers the rest.',
+  },
+  {
+    q: 'Do developers need an account?',
+    a: 'No. Developers submit without signing up. Only organisers sign in, to create events and accept or reject games.',
+  },
+  {
+    q: 'How much does Lineup cost?',
+    a: 'Lineup is free for organisers and developers.',
+  },
+  {
+    q: 'Can one organiser run several events?',
+    a: 'Yes. Each event gets its own page, closing date, questions and dashboard, and all of them are listed under My events.',
+  },
+  {
+    q: 'How are spam submissions stopped?',
+    a: 'Every submission passes a reCAPTCHA check, the game is verified against Steam on the server, and the same game cannot be submitted to an event twice.',
+  },
+];
+
+const pageSchema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Lineup',
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Web',
+    url: `${Astro.url.origin}/`,
+    description: 'Submission pages for Steam festivals and showcases, with Steam autofill and a live curation board.',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'GBP' },
+    publisher: { '@id': `${Astro.url.origin}/#organization` },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
 ---
-<Base title="Lineup · Steam festival submissions, simplified">
+<Base title="Lineup · Steam festival submissions, simplified" jsonLd={pageSchema}>
   <Nav>
     <a href="#how" class="muted">How it works</a>
+    <a href="#faq" class="muted">FAQ</a>
     <a href="/new" class="btn btn-primary">Create an event</a>
   </Nav>
 
@@ -98,6 +146,20 @@ const steps = [
           <p class="muted">{s.body}</p>
         </div>
       ))}
+    </div>
+  </section>
+
+  <section id="faq" class="band">
+    <div class="wrap stack faq">
+      <h2 data-hide>Questions</h2>
+      <div class="faq-list">
+        {faqs.map((f) => (
+          <details class="card qa">
+            <summary>{f.q}</summary>
+            <p class="muted">{f.a}</p>
+          </details>
+        ))}
+      </div>
     </div>
   </section>
 
@@ -225,7 +287,7 @@ const steps = [
         scrollTrigger: { trigger: el, start: 'top 85%' },
       });
     };
-    $$('.problem h2, .how h2').forEach(headingReveal);
+    $$('.problem h2, .how h2, .faq h2').forEach(headingReveal);
 
     const [bad, good] = $$('.problem .col');
     const cols = gsap.timeline({ scrollTrigger: { trigger: '.problem .cols', start: 'top 75%' } });
@@ -335,6 +397,15 @@ const steps = [
   .step { gap: 12px; }
   .num { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 44px; line-height: 1; color: var(--amber); }
   h3 { font-size: 22px; }
+
+  .faq { padding-top: 88px; padding-bottom: 88px; gap: 32px; }
+  .faq-list { display: grid; gap: 12px; max-width: 820px; }
+  .qa { padding: 0; }
+  .qa summary { cursor: pointer; list-style: none; padding: 18px 22px; font-weight: 600; font-size: 18px; display: flex; justify-content: space-between; gap: 16px; }
+  .qa summary::-webkit-details-marker { display: none; }
+  .qa summary::after { content: '+'; color: var(--amber); font-size: 22px; line-height: 1; transition: transform 0.2s; }
+  .qa[open] summary::after { transform: rotate(45deg); }
+  .qa p { margin: 0; padding: 0 22px 20px; font-size: 16px; line-height: 1.6; }
 
   .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 32px; padding-bottom: 32px; border-top: 1px solid var(--line); max-width: none; }
 

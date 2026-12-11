@@ -1,0 +1,116 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import { getOwnedEvents, isClosed } from '../lib/supabase';
+
+export const prerender = false;
+
+// Organiser only: every event the signed-in Clerk user has created.
+const { userId, redirectToSignIn } = Astro.locals.auth();
+if (!userId) return redirectToSignIn({ returnBackUrl: Astro.url.href });
+
+const events = await getOwnedEvents(userId);
+
+const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+function closesText(iso: string | null) {
+  if (!iso) return 'No closing date';
+  const days = Math.round((new Date(iso).getTime() - Date.now()) / 86_400_000);
+  if (days <= 0) {
+    const hours = Math.max(1, Math.round((new Date(iso).getTime() - Date.now()) / 3_600_000));
+    return `Closes ${rtf.format(hours, 'hour')}`;
+  }
+  return `Closes ${rtf.format(days, 'day')}`;
+}
+---
+<Base title="My events · Lineup">
+  <Nav>
+    <a href="/new" class="btn btn-primary">New event</a>
+  </Nav>
+
+  <main class="wrap page">
+    <div class="top">
+      <div>
+        <h1>My events</h1>
+        <p class="muted">{events.length === 1 ? '1 event' : `${events.length} events`}</p>
+      </div>
+    </div>
+
+    {events.length === 0 ? (
+      <div class="card empty">
+        <h2>No events yet</h2>
+        <p class="muted">Create your first event, share its link, and submissions will appear here.</p>
+        <a href="/new" class="btn btn-primary btn-lg">Create an event</a>
+      </div>
+    ) : (
+      <ul class="list">
+        {events.map((e) => {
+          const closed = isClosed(e);
+          return (
+            <li class="card event">
+              <a class="cover" href={`/showcase/${e.slug}/manage`} aria-label={`Manage ${e.title}`}></a>
+              <div class="main">
+                <div class="title-row">
+                  <h2>{e.title}</h2>
+                  {e.status === 'draft'
+                    ? <span class="pill draft"><span class="dot"></span>Draft</span>
+                    : closed
+                      ? <span class="pill closed"><span class="dot"></span>Closed</span>
+                      : <span class="pill open"><span class="dot"></span>Open</span>}
+                </div>
+                <p class="muted small">
+                  {closed ? 'Submissions closed' : closesText(e.closes_at)}
+                  {e.max_submissions ? ` · Up to ${e.max_submissions} games` : ''}
+                </p>
+              </div>
+              <dl class="counts">
+                <div><dt>Submissions</dt><dd>{e.total}</dd></div>
+                <div><dt>Pending</dt><dd class={e.pending ? 'amber' : ''}>{e.pending}</dd></div>
+                <div><dt>Accepted</dt><dd class="ok">{e.accepted}</dd></div>
+              </dl>
+              <div class="links">
+                <a href={`/showcase/${e.slug}/manage`} class="btn btn-sm btn-primary">Manage</a>
+                <a href={`/showcase/${e.slug}`} class="btn btn-sm btn-ghost">Event page</a>
+                <a href={`/showcase/${e.slug}/lineup`} class="btn btn-sm btn-ghost">Lineup</a>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    )}
+  </main>
+</Base>
+
+<style>
+  .page { padding-top: 32px; padding-bottom: 72px; display: flex; flex-direction: column; gap: 24px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+  h1 { font-size: 36px; }
+  .top p { margin: 4px 0 0; }
+  .empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 32px; }
+  .empty h2 { font-size: 22px; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+  .event { position: relative; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 24px; transition: border-color 0.18s; }
+  .event:hover { border-color: var(--amber); }
+  /* The whole card opens the dashboard; the buttons sit above that link. */
+  .cover { position: absolute; inset: 0; border-radius: inherit; }
+  .main, .counts, .links { position: relative; pointer-events: none; }
+  .links { pointer-events: auto; display: flex; gap: 8px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .event h2 { font-size: 20px; }
+  .small { font-size: 13px; margin: 6px 0 0; }
+  .pill { font-size: 12px; padding: 3px 10px; }
+  .open { color: var(--ok); }
+  .closed { color: var(--bad); }
+  .closed .dot { background: var(--bad); }
+  .draft { color: var(--muted); }
+  .draft .dot { background: var(--muted); }
+  .counts { display: flex; gap: 22px; margin: 0; }
+  .counts div { text-align: center; }
+  dt { font-size: 12px; color: var(--muted); }
+  dd { margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 24px; }
+  dd.amber { color: var(--amber); }
+  dd.ok { color: var(--ok); }
+  @media (max-width: 820px) {
+    .event { grid-template-columns: 1fr; gap: 14px; }
+    .counts { justify-content: flex-start; }
+  }
+</style>

@@ -16,6 +16,7 @@ const onLogin = Astro.url.pathname === '/login';
   </a>
   <div class="row right">
     <slot />
+    {signedIn && Astro.url.pathname !== '/events' && <a href="/events" class="muted">My events</a>}
     {signedIn
       ? <UserButton />
       : !onLogin && <a href={`/login?next=${encodeURIComponent(Astro.url.pathname)}`} class="muted">Organiser sign in</a>}

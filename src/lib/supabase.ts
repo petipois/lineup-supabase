@@ -72,6 +72,29 @@ export async function getOwnedEvent(slug: string, userId: string | null | undefi
   return data;
 }
 
+/** Every event the signed-in Clerk user owns, newest first, with submission counts. */
+export async function getOwnedEvents(userId: string | null | undefined) {
+  if (!userId) return [];
+  const { data: events } = await admin.from('lineup_events').select('*').eq('owner_id', userId);
+  const list = events ?? [];
+  const ids = list.map((e) => e.id);
+  const { data: subs } = ids.length
+    ? await admin.from('lineup_submissions').select('event_id, status').in('event_id', ids)
+    : { data: [] as { event_id: string; status: string }[] };
+
+  return list
+    .map((e) => {
+      const mine = (subs ?? []).filter((s) => s.event_id === e.id);
+      return {
+        ...e,
+        total: mine.length,
+        pending: mine.filter((s) => s.status === 'pending').length,
+        accepted: mine.filter((s) => s.status === 'accepted').length,
+      };
+    })
+    .sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')));
+}
+
 /** True when the signed-in Clerk user owns this event. */
 export function isOwner(event: { owner_id: string | null }, userId: string | null | undefined) {
   return !!userId && event.owner_id === userId;

@@ -7,6 +7,7 @@ import {
   SUPABASE_SERVICE_KEY,
 } from 'astro:env/server';
 import { fetchSteam, isSteamField, parseAppId, type SteamField } from './steam';
+import { answerText, cleanOptions, isChoiceType, type Answer, type QuestionType } from './questions';
 
 // Read from the server's environment when a request runs (astro:env), not baked in at build time.
 
@@ -34,11 +35,12 @@ export const recaptchaSiteKey = PUBLIC_RECAPTCHA_SITE_KEY;
 
 /* ───────────── types ───────────── */
 
-export type QuestionType = 'text' | 'longtext' | 'url';
-/** `steam` links a question to a Steam detail, so the developer's form fills it in. */
-export type Question = { id: string; label: string; type: QuestionType; required: boolean; steam?: SteamField | null };
+export type { QuestionType };
+/** `steam` links a question to a Steam detail, so the developer's form fills it in.
+    `options` is set for choice types (pick one, checkboxes, dropdown). */
+export type Question = { id: string; label: string; type: QuestionType; required: boolean; steam?: SteamField | null; options?: string[] };
 /** The shape the Vue form expects. */
-export type Field = { id: string; label: string; kind: QuestionType; required: boolean; steam: SteamField | null };
+export type Field = { id: string; label: string; kind: QuestionType; required: boolean; steam: SteamField | null; options: string[] };
 
 export type PublicSubmission = {
   id: string;
@@ -159,7 +161,8 @@ export function getFields(event: { questions: Question[] | null }): Field[] {
     label: q.label,
     kind: q.type,
     required: q.required,
-    steam: isSteamField(q.steam) ? q.steam : null,
+    steam: isChoiceType(q.type) ? null : isSteamField(q.steam) ? q.steam : null,
+    options: isChoiceType(q.type) ? cleanOptions(q.options) : [],
   }));
 }
 
@@ -240,7 +243,7 @@ export async function getRows(eventId: string) {
   return (data ?? []).map((s) => ({
     ...s,
     email: s.dev_email as string,
-    answer: (Object.values((s.answers ?? {}) as Record<string, string>)[0] ?? '') as string,
+    answer: answerText(Object.values((s.answers ?? {}) as Record<string, Answer>)[0]),
   }));
 }
 
@@ -269,7 +272,7 @@ export async function submitGame(input: {
   slug: string;
   steam: string;
   email: string;
-  answers: Record<string, string>;
+  answers: Record<string, unknown>;
   captcha: string;
   ip?: string;
 }): Promise<SubmitResult> {
@@ -294,8 +297,19 @@ export async function submitGame(input: {
 
   // Keep only answers to this event's questions. A Steam-linked question left blank
   // takes the Steam value; anything Steam doesn't have, the developer must answer.
-  const answers: Record<string, string> = {};
+  // Choice answers must be one of the organiser's options.
+  const answers: Record<string, Answer> = {};
   for (const q of (event.questions ?? []) as Question[]) {
+    if (isChoiceType(q.type)) {
+      const options = cleanOptions(q.options);
+      const raw = input.answers?.[q.id];
+      const picked = (Array.isArray(raw) ? raw : [raw]).map((v) => String(v ?? '').trim()).filter(Boolean);
+      if (picked.some((v) => !options.includes(v))) return fail(400, `Pick an answer from the list for "${q.label}".`);
+      if (q.type !== 'checkboxes' && picked.length > 1) return fail(400, `Pick one answer for "${q.label}".`);
+      if (q.required && !picked.length) return fail(400, `"${q.label}" is required.`);
+      if (picked.length) answers[q.id] = q.type === 'checkboxes' ? options.filter((o) => picked.includes(o)) : picked[0];
+      continue;
+    }
     let v = String(input.answers?.[q.id] ?? '').trim().slice(0, 2000);
     if (!v && isSteamField(q.steam)) v = details[q.steam] ?? '';
     if (q.required && !v) return fail(400, `"${q.label}" is required.`);

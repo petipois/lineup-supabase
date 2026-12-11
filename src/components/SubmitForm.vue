@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { STEAM_FIELDS, type SteamField } from '../lib/steam';
+import type { QuestionType } from '../lib/questions';
 
-type Field = { id: string; label: string; kind: 'text' | 'longtext' | 'url'; required: boolean; steam: SteamField | null };
+type Field = { id: string; label: string; kind: QuestionType; required: boolean; steam: SteamField | null; options?: string[] };
 type Game = {
   steam_app_id: number;
   game_name: string;
@@ -18,7 +19,10 @@ const game = ref<Game | null>(null);
 const steamError = ref('');
 const fetching = ref(false);
 const email = ref('');
-const answers = ref<Record<string, string>>({});
+// Text for most questions; a list of ticked options for checkboxes.
+const answers = ref<Record<string, any>>(
+  Object.fromEntries(props.fields.filter((f) => f.kind === 'checkboxes').map((f) => [f.id, [] as string[]])),
+);
 const submitting = ref(false);
 const error = ref('');
 const done = ref(false);
@@ -121,6 +125,9 @@ const canSubmit = computed(() => !!game.value && !submitting.value && (!needsCap
 
 async function submit() {
   error.value = '';
+  // Browsers can't require "at least one" checkbox, so check those here.
+  const unticked = props.fields.find((f) => f.kind === 'checkboxes' && f.required && !answers.value[f.id]?.length);
+  if (unticked) return (error.value = `Tick at least one option for "${unticked.label}".`);
   if (needsCaptcha.value && !captcha.value) return (error.value = 'Please tick "I\'m not a robot".');
   submitting.value = true;
   try {
@@ -213,11 +220,33 @@ async function submit() {
           <span class="hint">Only the organiser sees this. We'll email you if you're accepted or not.</span>
         </div>
 
-        <div v-for="f in ownFields" :key="f.id" class="field">
+        <template v-for="f in ownFields" :key="f.id">
+        <fieldset v-if="f.kind === 'choice' || f.kind === 'checkboxes'" class="field choices">
+          <legend>{{ f.label }} <span v-if="f.required" class="req">*</span></legend>
+          <span v-if="f.kind === 'checkboxes'" class="hint">Tick all that apply.</span>
+          <label v-for="o in f.options" :key="o" class="choice">
+            <input
+              v-if="f.kind === 'choice'"
+              v-model="answers[f.id]"
+              type="radio"
+              :name="'f-' + f.id"
+              :value="o"
+              :required="f.required"
+            />
+            <input v-else v-model="answers[f.id]" type="checkbox" :value="o" />
+            <span>{{ o }}</span>
+          </label>
+        </fieldset>
+        <div v-else class="field">
           <label :for="'f-' + f.id">{{ f.label }} <span v-if="f.required" class="req">*</span></label>
-          <textarea v-if="f.kind === 'longtext'" :id="'f-' + f.id" v-model="answers[f.id]" rows="4" :required="f.required"></textarea>
+          <select v-if="f.kind === 'dropdown'" :id="'f-' + f.id" v-model="answers[f.id]" :required="f.required">
+            <option value="">Choose…</option>
+            <option v-for="o in f.options" :key="o" :value="o">{{ o }}</option>
+          </select>
+          <textarea v-else-if="f.kind === 'longtext'" :id="'f-' + f.id" v-model="answers[f.id]" rows="4" :required="f.required"></textarea>
           <input v-else :id="'f-' + f.id" v-model="answers[f.id]" :type="f.kind === 'url' ? 'url' : 'text'" :placeholder="f.kind === 'url' ? 'https://' : ''" :required="f.required" />
         </div>
+        </template>
       </section>
 
       <div v-if="needsCaptcha" ref="captchaEl" class="captcha"></div>
@@ -246,6 +275,10 @@ h3 { font-size: 17px; margin: 0; }
 .tag { margin-left: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.03em; border-radius: 999px; padding: 2px 8px; vertical-align: 1px; }
 .tag.ok { background: var(--ok-bg); color: var(--ok); }
 .tag.missing { background: var(--chip); color: var(--muted); }
+.choices { border: 0; padding: 0; margin: 0; gap: 8px; }
+.choices legend { padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 500; }
+.choice { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 400; }
+.choice input { width: auto; margin: 0; }
 .captcha { min-height: 78px; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

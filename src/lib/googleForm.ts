@@ -7,10 +7,14 @@
    is asked to fill the form in by hand. Forms that need sign-in (for example, limited to
    one organisation) can't be read this way. */
 
+import { cleanOptions, MIN_OPTIONS, type QuestionType } from './questions';
+
 export type ImportedQuestion = {
   label: string;
-  type: 'text' | 'longtext' | 'url';
+  type: QuestionType;
   required: boolean;
+  /** Set for pick one, checkboxes and dropdown questions. */
+  options?: string[];
   /** Set when the Google question type has no Lineup match and the organiser should check it. */
   note?: string;
 };
@@ -102,6 +106,29 @@ export function parseGoogleForm(html: string): ImportedForm | null {
       questions.push({ label: clip(label, 200), type: LINKISH.test(label) ? 'url' : 'text', required });
     } else if (kind === PARAGRAPH) {
       questions.push({ label: clip(label, 200), type: 'longtext', required });
+    } else if (kind === MULTIPLE_CHOICE || kind === CHECKBOXES || kind === DROPDOWN) {
+      // Google marks its "Other" choice with a flag (and an empty label) instead of a normal option.
+      const raw: any[] = Array.isArray(entries[0]?.[1]) ? entries[0][1] : [];
+      const hasOther = raw.some((o) => Array.isArray(o) && o[4] === 1);
+      const options = cleanOptions(raw.filter((o) => !(Array.isArray(o) && o[4] === 1)).map((o) => str(o?.[0])));
+      const type: QuestionType = kind === CHECKBOXES ? 'checkboxes' : kind === DROPDOWN ? 'dropdown' : 'choice';
+      if (options.length < MIN_OPTIONS) {
+        // Too few real options to pick from: let developers type instead.
+        questions.push({
+          label: clip(options.length ? `${label} (${options[0]})` : label, 200),
+          type: 'text',
+          required,
+          note: `Was a ${TYPE_NAMES[kind]} question with fewer than ${MIN_OPTIONS} options. Developers will type their answer.`,
+        });
+      } else {
+        questions.push({
+          label: clip(label, 200),
+          type,
+          required,
+          options,
+          ...(hasOther ? { note: 'The Google form had an "Other" option. Lineup has no free-text "Other", so it was left out.' } : {}),
+        });
+      }
     } else {
       // No Lineup match: keep it as short text and list the choices so developers know what to write.
       const choices = (Array.isArray(entries[0]?.[1]) ? entries[0][1] : [])

@@ -87,7 +87,7 @@ const pageSchema = [
         <a href="/new" class="btn btn-primary btn-lg">Create an event</a>
         <a href="/new?start=import" class="btn btn-ghost btn-lg">Import a Google Form</a>
       </div>
-      <p class="muted small" data-hide>Free to run. Developers never need an account. <a href="/showcase/demo" class="demo-link">See an event page →</a></p>
+      <p class="muted small" data-hide>Free to run. Developers never need an account. <a href="/directory" class="demo-link">Browse events →</a></p>
     </div>
 
     <div class="mock card stack" data-hide>
@@ -196,7 +196,7 @@ const pageSchema = [
 
   <footer class="wrap foot muted small">
     <div>Lineup · Steam festival submissions, simplified.</div>
-    <div>Built for Supabase Builder Day, London.</div>
+    <div class="row foot-links"><a href="https://petipois.com" target="_blank" rel="noopener">petipois.com</a><a href="https://ludumlanding.com" target="_blank" rel="noopener">ludumlanding.com</a></div>
   </footer>
 </Base>
 
@@ -486,6 +486,8 @@ const pageSchema = [
   .qa[open] summary::after { transform: rotate(45deg); }
   .qa p { margin: 0; padding: 0 22px 20px; font-size: 16px; line-height: 1.6; }
 
+  .foot-links { gap: 20px; }
+  .foot-links a:hover { color: var(--text); }
   .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 32px; padding-bottom: 32px; border-top: 1px solid var(--line); max-width: none; }
 
   @media (max-width: 640px) {

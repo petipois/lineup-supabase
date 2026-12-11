@@ -97,6 +97,32 @@ export async function getOwnedEvents(userId: string | null | undefined) {
     .sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')));
 }
 
+/** Public directory: every live (non-draft) event with its submission count only.
+    Open events first, closing soonest; then closed events, most recent first.
+    Never returns which games entered. */
+export async function getDirectoryEvents() {
+  const { data: events } = await admin
+    .from('lineup_events')
+    .select('id, slug, title, description, closes_at, status, max_submissions, image_path, created_at')
+    .neq('status', 'draft');
+  const list = events ?? [];
+  const ids = list.map((e) => e.id);
+  const { data: subs } = ids.length
+    ? await admin.from('lineup_submissions').select('event_id').in('event_id', ids)
+    : { data: [] as { event_id: string }[] };
+  const counts = new Map<string, number>();
+  for (const s of subs ?? []) counts.set(s.event_id, (counts.get(s.event_id) ?? 0) + 1);
+
+  const time = (iso: string | null) => (iso ? new Date(iso).getTime() : Infinity);
+  return list
+    .map((e) => ({ ...e, total: counts.get(e.id) ?? 0, closed: isClosed(e), imageUrl: eventImageUrl(e) }))
+    .sort((a, b) => {
+      if (a.closed !== b.closed) return a.closed ? 1 : -1;
+      if (!a.closed) return time(a.closes_at) - time(b.closes_at);
+      return String(b.closes_at ?? b.created_at ?? '').localeCompare(String(a.closes_at ?? a.created_at ?? ''));
+    });
+}
+
 /** Organisers can run one event for now; wanting more puts them on the waitlist. */
 export const MAX_EVENTS_PER_ORGANISER = 1;
 

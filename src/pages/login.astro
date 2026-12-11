@@ -5,22 +5,13 @@ import { SignIn } from '@clerk/astro/components';
 
 export const prerender = false;
 
-// Only allow redirects back to our own paths.
-const raw = Astro.url.searchParams.get('next') ?? Astro.url.searchParams.get('redirect_url') ?? '/new';
-let next = '/new';
-try {
-  const u = new URL(raw, Astro.url.origin);
-  if (u.origin === Astro.url.origin) next = u.pathname + u.search;
-} catch {}
-
-if (Astro.locals.auth().userId) return Astro.redirect(next);
 ---
 <Base title="Sign in · Lineup">
   <Nav />
   <main class="wrap login">
     <h1>Organiser sign in</h1>
     <p class="muted">Developers never need an account. Only organisers sign in.</p>
-    <SignIn routing="hash" forceRedirectUrl={next} signUpForceRedirectUrl={next} />
+    <SignIn />
   </main>
 </Base>
 

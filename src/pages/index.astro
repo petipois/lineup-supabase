@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
 
 const steps = [
-  { n: '1', title: 'Create your event', body: 'Sign in, add a title, a closing date and the questions you want to ask developers.' },
+  { n: '1', title: 'Create your event', body: 'Sign in and add a title, a closing date and your questions, or import them from the Google Form you already use.' },
   { n: '2', title: 'Developers submit', body: 'No account needed. They enter their Steam app ID, the matching answers fill in from Steam, and they add an email and answer the rest.' },
   { n: '3', title: 'Curate live', body: 'Entries appear on your board instantly. Accept or reject with one click.' },
 ];
@@ -17,6 +17,10 @@ const faqs = [
   {
     q: 'How do developers submit a game?',
     a: 'They enter their Steam app ID. Lineup pulls the game\'s name, capsule image and developer from Steam, fills in any questions the organiser linked to Steam, and the developer adds a contact email and answers the rest.',
+  },
+  {
+    q: 'Can I use my existing Google Form?',
+    a: 'Yes. When you create an event, choose Import from Google Form and paste its link. Lineup copies the form\'s title, description and questions into your event, and you can edit them before going live. The form must accept responses from anyone without a Google sign-in.',
   },
   {
     q: 'Do developers need an account?',
@@ -131,6 +135,13 @@ const pageSchema = [
             <li><i class="ok-dot"></i>A live board shows submissions the moment they arrive.</li>
           </ul>
         </div>
+      </div>
+      <div class="card import-cta">
+        <div class="stack">
+          <h3>Already have a Google Form? Bring it with you.</h3>
+          <p class="muted">Paste the link and your questions move across to Lineup, ready to edit. No retyping.</p>
+        </div>
+        <a href="/new?start=import" class="btn btn-primary">Import your Google Form</a>
       </div>
     </div>
   </section>
@@ -386,6 +397,10 @@ const pageSchema = [
   .tag { font-size: 14px; font-weight: 600; letter-spacing: 0.04em; }
   .tag.bad { color: var(--bad); }
   .tag.amber { color: var(--amber); }
+  .import-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; border-style: dashed; border-color: var(--amber); }
+  .import-cta .stack { gap: 6px; flex: 1 1 360px; }
+  .import-cta h3 { font-size: 20px; }
+  .import-cta p { margin: 0; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; font-size: 18px; }
   li { display: flex; gap: 12px; align-items: flex-start; }
   i { width: 8px; height: 8px; margin-top: 10px; border-radius: 50%; flex: none; }

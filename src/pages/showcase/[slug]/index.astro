@@ -4,7 +4,7 @@ import Nav from '../../../components/Nav.astro';
 import SubmitForm from '../../../components/SubmitForm.vue';
 import LiveBoard from '../../../components/LiveBoard.vue';
 import Countdown from '../../../components/Countdown.vue';
-import { getLiveEvent, getFields, getPublicSubmissions, isOwner as checkOwner, isClosed, publicConfig } from '../../../lib/supabase';
+import { getLiveEvent, getFields, getPublicSubmissions, isOwner as checkOwner, isClosed, publicConfig, recaptchaSiteKey } from '../../../lib/supabase';
 
 const { slug } = Astro.params;
 const event = await getLiveEvent(slug);
@@ -41,7 +41,7 @@ const closed = isClosed(event);
             <p class="muted">This event is no longer taking games. See who made it on <a href={`/showcase/${slug}/lineup`}>the lineup</a>.</p>
           </div>
         )
-        : <SubmitForm client:load slug={slug!} fields={fields ?? []} recaptchaSiteKey={import.meta.env.PUBLIC_RECAPTCHA_SITE_KEY} />}
+        : <SubmitForm client:load slug={slug!} fields={fields ?? []} recaptchaSiteKey={recaptchaSiteKey} />}
     </div>
     <div class="right">
       <LiveBoard

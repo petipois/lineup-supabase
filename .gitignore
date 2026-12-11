@@ -24,3 +24,6 @@ pnpm-debug.log*
 .idea/
 
 .netlify/
+
+# clerk configuration (can include secrets)
+/.clerk/

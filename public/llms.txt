@@ -4,6 +4,7 @@
 
 ## For organisers
 - Sign in, then create an event: title, description, closing date, optional maximum number of games, and custom questions for developers.
+- Organisers can start from an existing Google Form: paste a public form link and Lineup copies its title, description and questions into the event form to edit.
 - Each question can be linked to a Steam detail (description, trailer, genres, platforms, release date, developer, publisher, price, website, store page, screenshot) so it fills in automatically.
 - The dashboard shows submitted games as Steam capsules; click one to see every answer and accept or reject it.
 - Each organiser can run one event for now. Multiple events are planned; organisers can join a waitlist when they try to create a second one.

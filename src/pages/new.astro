@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
-import NewEventForm from '../components/NewEventForm.vue';
+import EventOnboarding from '../components/EventOnboarding.vue';
 import WaitlistModal from '../components/WaitlistModal.vue';
 import { countOwnedEvents, getWaitlistEntry, MAX_EVENTS_PER_ORGANISER } from '../lib/supabase';
 
@@ -41,7 +41,7 @@ const entry = atLimit ? await getWaitlistEntry(userId) : null;
       <>
         <h1>Create an event</h1>
         <p class="muted">Free. Your page goes live as soon as you create it.</p>
-        <NewEventForm client:load />
+        <EventOnboarding client:load />
       </>
     )}
   </main>

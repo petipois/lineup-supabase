@@ -1,15 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { ref } from 'vue';
 import NewEventForm from './NewEventForm.vue';
 import type { ImportedForm } from '../lib/googleForm';
 import { MAX_QUESTIONS } from '../lib/questions';
 
 // First step of creating an event: start from a Google Form, or from scratch.
 const step = ref<'choose' | 'import' | 'create'>('choose');
-// The home page links to /new?start=import to open the import step directly.
-onMounted(() => {
-  if (new URLSearchParams(location.search).get('start') === 'import') step.value = 'import';
-});
 const imported = ref<ImportedForm | null>(null);
 const link = ref('');
 const error = ref('');

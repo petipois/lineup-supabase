@@ -100,7 +100,6 @@ const pageSchema = [
       <p class="lead muted" data-hide>Organisers get an event page in a minute. Developers enter their Steam app ID and the form fills itself in.</p>
       <div class="row ctas" data-hide>
         <a href="/new" class="btn btn-primary btn-lg">Create an event</a>
-        <a href="/new?start=import" class="btn btn-ghost btn-lg">Import a Google Form</a>
       </div>
       <p class="muted small" data-hide>Free to run. Developers never need an account. <a href="/directory" class="demo-link">Browse events →</a></p>
     </div>
@@ -172,13 +171,6 @@ const pageSchema = [
             <li><i class="ok-dot"></i>Still want a spreadsheet? Export a clean CSV, or import one back.</li>
           </ul>
         </div>
-      </div>
-      <div class="card import-cta">
-        <div class="stack">
-          <h3>Already have a Google Form? Bring it with you.</h3>
-          <p class="muted">Paste the link and your questions move across to Lineup, ready to edit. No retyping.</p>
-        </div>
-        <a href="/new?start=import" class="btn btn-primary">Import your Google Form</a>
       </div>
     </div>
   </section>
@@ -487,10 +479,6 @@ const pageSchema = [
   .tag.bad { color: var(--bad); }
   .tag.amber { color: var(--amber); }
   .demo-link { color: var(--text); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
-  .import-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; border-style: dashed; border-color: var(--amber); }
-  .import-cta .stack { gap: 6px; flex: 1 1 360px; }
-  .import-cta h3 { font-size: 20px; }
-  .import-cta p { margin: 0; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; font-size: 18px; }
   li { display: flex; gap: 12px; align-items: flex-start; }
   i { width: 8px; height: 8px; margin-top: 10px; border-radius: 50%; flex: none; }

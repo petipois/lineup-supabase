@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import Steps from './Steps.vue';
 import { STEAM_FIELDS, type SteamField } from '../lib/steam';
 import type { QuestionType } from '../lib/questions';
 
@@ -23,6 +24,10 @@ const email = ref('');
 const answers = ref<Record<string, any>>(
   Object.fromEntries(props.fields.filter((f) => f.kind === 'checkboxes').map((f) => [f.id, [] as string[]])),
 );
+// Two steps: about the game (Steam app ID and what Steam fills in), then the organiser's questions.
+const STEPS = ['About the game', 'Your questions'];
+const step = ref(0);
+const formEl = ref<HTMLFormElement | null>(null);
 const submitting = ref(false);
 const error = ref('');
 const done = ref(false);
@@ -121,10 +126,28 @@ onMounted(() => {
 const needsCaptcha = computed(() => !!props.recaptchaSiteKey);
 const canSubmit = computed(() => !!game.value && !submitting.value && (!needsCaptcha.value || !!captcha.value));
 
-/* ───── submit ───── */
+/* ───── steps and submit ───── */
+
+async function go(i: number) {
+  error.value = '';
+  step.value = i;
+  await nextTick();
+  window.scrollTo({ top: (formEl.value?.getBoundingClientRect().top ?? 0) + window.scrollY - 80, behavior: 'smooth' });
+}
+
+// Enter or the main button: check this step, then go on, or submit on the last step.
+function next() {
+  if (formEl.value && !formEl.value.reportValidity()) return;
+  if (step.value === 0) {
+    if (!game.value) return (error.value = fetching.value ? 'Still fetching your game from Steam…' : 'Enter your Steam app ID first.');
+    return go(1);
+  }
+  submit();
+}
 
 async function submit() {
   error.value = '';
+  if (!game.value) return go(0);
   // Browsers can't require "at least one" checkbox, so check those here.
   const unticked = props.fields.find((f) => f.kind === 'checkboxes' && f.required && !answers.value[f.id]?.length);
   if (unticked) return (error.value = `Tick at least one option for "${unticked.label}".`);
@@ -163,57 +186,68 @@ async function submit() {
       <p class="muted">You can close this page.</p>
     </div>
 
-    <form v-else class="form" @submit.prevent="submit">
-      <div class="field">
-        <label for="steam">Steam app ID <span class="req">*</span></label>
-        <input
-          id="steam"
-          v-model="steam"
-          type="text"
-          inputmode="numeric"
-          pattern="\d+"
-          placeholder="e.g. 2871040"
-          autocomplete="off"
-          required
-        />
-        <span v-if="fetching" class="hint">Fetching from Steam…</span>
-        <span v-else-if="steamError" class="hint bad">{{ steamError }}</span>
-        <span v-else-if="!game" class="hint">The number in your store link: store.steampowered.com/app/<b>2871040</b>/…</span>
-      </div>
+    <form v-else ref="formEl" class="form" @submit.prevent="next">
+      <Steps :steps="STEPS" :current="step" @go="go" />
 
-      <div v-if="game" class="preview">
-        <div class="capsule thumb"><img :src="game.header_image" :alt="game.game_name" /></div>
-        <div class="meta">
-          <div class="name">{{ game.game_name }}</div>
-          <div class="hint">{{ game.developers }} · {{ game.release_date }}</div>
-          <div class="hint ok">Filled in from Steam</div>
+      <template v-if="step === 0">
+        <div class="field">
+          <label for="steam">Steam app ID <span class="req">*</span></label>
+          <input
+            id="steam"
+            v-model="steam"
+            type="text"
+            inputmode="numeric"
+            pattern="\d+"
+            placeholder="e.g. 2871040"
+            autocomplete="off"
+            required
+          />
+          <span v-if="fetching" class="hint">Fetching from Steam…</span>
+          <span v-else-if="steamError" class="hint bad">{{ steamError }}</span>
+          <span v-else-if="!game" class="hint">The number in your store link: store.steampowered.com/app/<b>2871040</b>/…</span>
         </div>
-      </div>
 
-      <section v-if="game && steamFields.length" class="group">
-        <h3>From your Steam page</h3>
-        <p class="hint">Check these and edit if needed.</p>
-        <div v-for="f in steamFields" :key="f.id" class="field">
-          <label :for="'f-' + f.id">
-            {{ f.label }} <span v-if="f.required" class="req">*</span>
-            <span class="tag" :class="answers[f.id] ? 'ok' : 'missing'">
-              {{ answers[f.id] ? 'From Steam' : 'Not on Steam' }}
-            </span>
-          </label>
-          <textarea
-            v-if="f.kind === 'longtext' || longSteam.includes(f.steam!)"
-            :id="'f-' + f.id"
-            v-model="answers[f.id]"
-            rows="4"
-            :required="f.required"
-          ></textarea>
-          <input v-else :id="'f-' + f.id" v-model="answers[f.id]" type="text" :placeholder="f.kind === 'url' ? 'https://' : ''" :required="f.required" />
-          <span v-if="!answers[f.id]" class="hint">Steam has no {{ STEAM_FIELDS[f.steam!].toLowerCase() }} for this game. Please answer it yourself.</span>
+        <div v-if="game" class="preview">
+          <div class="capsule thumb"><img :src="game.header_image" :alt="game.game_name" /></div>
+          <div class="meta">
+            <div class="name">{{ game.game_name }}</div>
+            <div class="hint">{{ game.developers }} · {{ game.release_date }}</div>
+            <div class="hint ok">Filled in from Steam</div>
+          </div>
         </div>
-      </section>
 
-      <section class="group">
-        <h3>Your details</h3>
+        <section v-if="game && steamFields.length" class="group">
+          <h3>More from your Steam page</h3>
+          <p class="hint">Check these and edit if needed.</p>
+          <div v-for="f in steamFields" :key="f.id" class="field">
+            <label :for="'f-' + f.id">
+              {{ f.label }} <span v-if="f.required" class="req">*</span>
+              <span class="tag" :class="answers[f.id] ? 'ok' : 'missing'">
+                {{ answers[f.id] ? 'From Steam' : 'Not on Steam' }}
+              </span>
+            </label>
+            <textarea
+              v-if="f.kind === 'longtext' || longSteam.includes(f.steam!)"
+              :id="'f-' + f.id"
+              v-model="answers[f.id]"
+              rows="4"
+              :required="f.required"
+            ></textarea>
+            <input v-else :id="'f-' + f.id" v-model="answers[f.id]" type="text" :placeholder="f.kind === 'url' ? 'https://' : ''" :required="f.required" />
+            <span v-if="!answers[f.id]" class="hint">Steam has no {{ STEAM_FIELDS[f.steam!].toLowerCase() }} for this game. Please answer it yourself.</span>
+          </div>
+        </section>
+
+      </template>
+
+      <section v-else class="group">
+        <div v-if="game" class="preview small">
+          <div class="capsule thumb"><img :src="game.header_image" :alt="game.game_name" /></div>
+          <div class="meta">
+            <div class="name">{{ game.game_name }}</div>
+            <button type="button" class="link" @click="go(0)">Change game or Steam details</button>
+          </div>
+        </div>
         <div class="field">
           <label for="email">Contact email <span class="req">*</span></label>
           <input id="email" v-model="email" type="email" placeholder="you@studio.com" autocomplete="email" required />
@@ -249,12 +283,17 @@ async function submit() {
         </template>
       </section>
 
-      <div v-if="needsCaptcha" ref="captchaEl" class="captcha"></div>
+      <!-- Kept in the page on both steps so the reCAPTCHA widget isn't lost when going back. -->
+      <div v-if="needsCaptcha" v-show="step === 1" ref="captchaEl" class="captcha"></div>
 
       <p v-if="error" class="hint bad">{{ error }}</p>
-      <button class="btn btn-primary btn-lg" type="submit" :disabled="!canSubmit">
-        {{ submitting ? 'Submitting…' : 'Submit game' }}
-      </button>
+      <div class="nav">
+        <button v-if="step > 0" type="button" class="btn btn-ghost btn-lg" @click="go(0)">Back</button>
+        <button v-if="step === 0" class="btn btn-primary btn-lg" type="submit" :disabled="!game">Next: Your questions</button>
+        <button v-else class="btn btn-primary btn-lg" type="submit" :disabled="!canSubmit">
+          {{ submitting ? 'Submitting…' : 'Submit game' }}
+        </button>
+      </div>
       <p class="hint">No account needed. Submitting is free.</p>
     </form>
   </div>
@@ -280,5 +319,9 @@ h3 { font-size: 17px; margin: 0; }
 .choice { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 400; }
 .choice input { width: auto; margin: 0; }
 .captcha { min-height: 78px; }
+.preview.small { padding: 10px; }
+.preview.small .thumb { width: 96px; }
+.link { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.nav { display: flex; gap: 10px; flex-wrap: wrap; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

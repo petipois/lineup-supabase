@@ -17,6 +17,9 @@ export const CHOICE_TYPES: QuestionType[] = ['choice', 'checkboxes', 'dropdown']
 export const isQuestionType = (v: unknown): v is QuestionType => typeof v === 'string' && v in QUESTION_TYPES;
 export const isChoiceType = (t: unknown): boolean => CHOICE_TYPES.includes(t as QuestionType);
 
+/** Custom questions an organiser can ask, on top of the Steam app ID and contact email. */
+export const MAX_QUESTIONS = 30;
+
 export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 20;
 export const MAX_OPTION_LENGTH = 100;

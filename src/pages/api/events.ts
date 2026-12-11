@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { admin, countOwnedEvents, MAX_EVENTS_PER_ORGANISER } from '../../lib/supabase';
 import { isSteamField } from '../../lib/steam';
-import { cleanOptions, isChoiceType, isQuestionType, MIN_OPTIONS } from '../../lib/questions';
+import { cleanOptions, isChoiceType, isQuestionType, MAX_QUESTIONS, MIN_OPTIONS } from '../../lib/questions';
 
 export const prerender = false;
 
@@ -39,7 +39,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       };
     })
     .filter((q: { label: string }) => q.label)
-    .slice(0, 12)
+    .slice(0, MAX_QUESTIONS)
     .map((q: object, i: number) => ({ id: `q${i + 1}`, ...q }));
 
   const thin = questions.find((q: { options?: string[] }) => q.options && q.options.length < MIN_OPTIONS);
@@ -47,8 +47,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const max = b.max_submissions ? parseInt(String(b.max_submissions), 10) : null;
   if (max !== null && (!(max >= 1) || max > 5000)) return fail('Max submissions must be 1 to 5000.');
-  const closes = b.closes_at ? new Date(b.closes_at) : null;
-  if (closes && isNaN(closes.getTime())) return fail('Invalid closing date.');
+  // Every event needs a closing date: it drives the countdown and when the lineup is revealed.
+  if (!b.closes_at) return fail('Add a closing date for submissions.');
+  const closes = new Date(b.closes_at);
+  if (isNaN(closes.getTime())) return fail('Invalid closing date.');
+  if (closes.getTime() <= Date.now()) return fail('The closing date must be in the future.');
 
   const base = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'event';
   const slug = `${base}-${Math.random().toString(36).slice(2, 6)}`;
@@ -61,7 +64,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       description,
       questions,
       max_submissions: max,
-      closes_at: closes ? closes.toISOString() : null,
+      closes_at: closes.toISOString(),
       allow_released: b.allow_released !== false,
       status: 'open',
       owner_id: userId,

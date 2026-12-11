@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue';
 import NewEventForm from './NewEventForm.vue';
 import type { ImportedForm } from '../lib/googleForm';
+import { MAX_QUESTIONS } from '../lib/questions';
 
 // First step of creating an event: start from a Google Form, or from scratch.
 const step = ref<'choose' | 'import' | 'create'>('choose');
@@ -48,7 +49,7 @@ function summary() {
   return [
     `Imported ${n} question${n === 1 ? '' : 's'} from your Google Form.`,
     flagged ? `${flagged} didn't have a matching type, so check the ones marked below.` : '',
-    f.skipped ? `${f.skipped} left out (Lineup takes up to 12 questions, and no images or videos).` : '',
+    f.skipped ? `${f.skipped} left out (Lineup takes up to ${MAX_QUESTIONS} questions, and no images or videos).` : '',
     'Review it, add your closing date, then create your event.',
   ].filter(Boolean).join(' ');
 }

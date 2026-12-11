@@ -7,7 +7,7 @@
    is asked to fill the form in by hand. Forms that need sign-in (for example, limited to
    one organisation) can't be read this way. */
 
-import { cleanOptions, MIN_OPTIONS, type QuestionType } from './questions';
+import { cleanOptions, MAX_QUESTIONS, MIN_OPTIONS, type QuestionType } from './questions';
 
 export type ImportedQuestion = {
   label: string;
@@ -26,8 +26,6 @@ export type ImportedForm = {
   /** Google questions left out: past Lineup's limit, or not questions (images, videos). */
   skipped: number;
 };
-
-export const MAX_QUESTIONS = 12;
 
 // Google's item type ids, as seen in FB_PUBLIC_LOAD_DATA_.
 const SHORT = 0, PARAGRAPH = 1, MULTIPLE_CHOICE = 2, DROPDOWN = 3, CHECKBOXES = 4,

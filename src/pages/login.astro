@@ -1,27 +1,31 @@
 ---
 import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
-import LoginForm from '../components/LoginForm.vue';
+import { SignIn } from '@clerk/astro/components';
 
 export const prerender = false;
 
 // Only allow redirects back to our own paths.
-const raw = Astro.url.searchParams.get('next') ?? '/new';
-const next = raw.startsWith('/') && !raw.startsWith('//') ? raw : '/new';
+const raw = Astro.url.searchParams.get('next') ?? Astro.url.searchParams.get('redirect_url') ?? '/new';
+let next = '/new';
+try {
+  const u = new URL(raw, Astro.url.origin);
+  if (u.origin === Astro.url.origin) next = u.pathname + u.search;
+} catch {}
 
-if (Astro.locals.user) return Astro.redirect(next);
+if (Astro.locals.auth().userId) return Astro.redirect(next);
 ---
 <Base title="Sign in · Lineup">
   <Nav />
   <main class="wrap login">
     <h1>Organiser sign in</h1>
     <p class="muted">Developers never need an account. Only organisers sign in.</p>
-    <LoginForm client:load next={next} />
+    <SignIn routing="hash" forceRedirectUrl={next} signUpForceRedirectUrl={next} />
   </main>
 </Base>
 
 <style>
   .login { max-width: 560px; padding-top: 48px; padding-bottom: 96px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
   h1 { font-size: 32px; }
-  .login :global(form) { margin-top: 16px; }
+  .login :global(.cl-rootBox) { margin-top: 16px; }
 </style>

@@ -1,5 +1,9 @@
 ---
-const { right } = Astro.props;
+import { UserButton } from '@clerk/astro/components';
+
+// Organisers sign in with Clerk. Developers never need an account.
+const signedIn = !!Astro.locals.auth?.().userId;
+const onLogin = Astro.url.pathname === '/login';
 ---
 <header class="wrap nav">
   <a href="/" class="logo">
@@ -12,6 +16,9 @@ const { right } = Astro.props;
   </a>
   <div class="row right">
     <slot />
+    {signedIn
+      ? <UserButton />
+      : !onLogin && <a href={`/login?next=${encodeURIComponent(Astro.url.pathname)}`} class="muted">Organiser sign in</a>}
   </div>
 </header>
 

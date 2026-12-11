@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { PUBLIC_GA_MEASUREMENT_ID } from 'astro:env/server';
+const  PUBLIC_GA_MEASUREMENT_ID  = import.meta.env.PUBLIC_GA_MEASUREMENT_ID;
 
 /*
  * Every page's <head>: SEO, Open Graph / Twitter cards, structured data for search

@@ -14,6 +14,8 @@ const event = await getOwnedEvent(slug!, userId);
 if (!event) return new Response('Not found', { status: 404 });
 
 const rows = await getRows(event.id);
+// Set once, right after the event is created: shows the onboarding step with the CSV import.
+const welcome = Astro.url.searchParams.get('welcome') === '1';
 ---
 <Base title={`Manage · ${event.title}`} noindex>
   <Nav>
@@ -32,6 +34,7 @@ const rows = await getRows(event.id);
       closed={isClosed(event)}
       fields={getFields(event)}
       initial={rows}
+      welcome={welcome}
       supabaseUrl={publicConfig.supabaseUrl}
       anonKey={publicConfig.anonKey}
     />

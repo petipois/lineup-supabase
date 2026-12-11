@@ -76,5 +76,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return fail(`Could not create the event: ${error?.message ?? 'unknown error'}`, 500);
   }
 
-  return Response.json({ url: `/showcase/${event.slug}/manage` });
+  // ?welcome=1 opens the post-create onboarding (CSV import of submissions collected elsewhere).
+  return Response.json({ url: `/showcase/${event.slug}/manage?welcome=1` });
 };

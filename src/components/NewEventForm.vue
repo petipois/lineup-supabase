@@ -23,14 +23,19 @@ async function submit() {
   error.value = '';
   loading.value = true;
   try {
-    const res = await fetch('/api/checkout', {
+    const res = await fetch('/api/events', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...form, questions: questions.value }),
+      // datetime-local has no timezone: convert in the browser so the countdown matches the organiser's clock.
+      body: JSON.stringify({
+        ...form,
+        closes_at: form.closes_at ? new Date(form.closes_at).toISOString() : '',
+        questions: questions.value,
+      }),
     });
     const json = await res.json();
     if (!res.ok) throw new Error(json.error ?? 'Something went wrong.');
-    window.location.href = json.url; // Stripe Checkout
+    window.location.href = json.url; // The new event's dashboard
   } catch (e: any) {
     error.value = e.message;
     loading.value = false;
@@ -89,7 +94,7 @@ async function submit() {
     <label class="check"><input v-model="form.allow_released" type="checkbox" /> Allow already released games</label>
 
     <button class="btn btn-primary btn-lg" type="submit" :disabled="loading">
-      {{ loading ? 'Redirecting to payment…' : 'Continue to payment' }}
+      {{ loading ? 'Creating event…' : 'Create event' }}
     </button>
   </form>
 </template>

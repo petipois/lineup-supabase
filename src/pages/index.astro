@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
 
 const steps = [
-  { n: '1', title: 'Create your event', body: 'Add a title and the questions you want to ask developers. Pay once.' },
+  { n: '1', title: 'Create your event', body: 'Sign in, add a title, a closing date and the questions you want to ask developers.' },
   { n: '2', title: 'Developers submit', body: 'No account needed. They paste a Steam link, add an email, answer your questions and send their game in.' },
   { n: '3', title: 'Curate live', body: 'Entries appear on your board instantly. Accept or reject with one click.' },
 ];
@@ -11,7 +11,6 @@ const steps = [
 <Base title="Lineup · Steam festival submissions, simplified">
   <Nav>
     <a href="#how" class="muted">How it works</a>
-    <a href="#pricing" class="muted">Pricing</a>
     <a href="/new" class="btn btn-primary">Create an event</a>
   </Nav>
 
@@ -24,7 +23,7 @@ const steps = [
         <a href="/new" class="btn btn-primary btn-lg">Create an event</a>
         <a href="/showcase/demo" class="btn btn-ghost btn-lg">See an event page</a>
       </div>
-      <p class="muted small">£29 / $39 per event. Free for developers, no account needed.</p>
+      <p class="muted small">Free to run. Developers never need an account.</p>
     </div>
 
     <div class="mock card stack">
@@ -85,24 +84,6 @@ const steps = [
     </div>
   </section>
 
-  <section id="pricing" class="band top">
-    <div class="wrap stack pricing">
-      <h2>One price per event</h2>
-      <div class="card stack price">
-        <div class="row amount"><span class="big">£29</span><span class="muted">/ $39 per event, one-time</span></div>
-        <ul class="plain">
-          <li>Your own event page</li>
-          <li>Custom questions for developers</li>
-          <li>Steam autofill on every submission</li>
-          <li>Live submission board and lineup reveal</li>
-          <li>Accept and reject controls</li>
-        </ul>
-        <p class="muted small">No subscription. Developers always submit for free.</p>
-        <a href="/new" class="btn btn-primary btn-lg">Create an event</a>
-      </div>
-    </div>
-  </section>
-
   <footer class="wrap foot muted small">
     <div>Lineup · Steam festival submissions, simplified.</div>
     <div>Built for Supabase Builder Day, London.</div>
@@ -127,8 +108,7 @@ const steps = [
   .tags { gap: 8px; }
 
   .band { background: var(--band); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-  .band.top { border-bottom: none; }
-  .problem, .pricing { padding-top: 88px; padding-bottom: 88px; gap: 40px; }
+  .problem { padding-top: 88px; padding-bottom: 88px; gap: 40px; }
   h2 { font-size: 40px; letter-spacing: -0.01em; }
   .cols { gap: 24px; align-items: stretch; }
   .col { flex: 1 1 400px; min-width: 0; background: transparent; display: flex; flex-direction: column; gap: 16px; }
@@ -147,13 +127,6 @@ const steps = [
   .step { gap: 12px; }
   .num { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 44px; line-height: 1; color: var(--amber); }
   h3 { font-size: 22px; }
-
-  .pricing { align-items: center; text-align: center; }
-  .price { width: 100%; max-width: 440px; gap: 20px; text-align: left; padding: 32px; border-color: var(--amber); }
-  .amount { align-items: baseline; gap: 10px; }
-  .big { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 56px; line-height: 1; }
-  ul.plain { gap: 10px; font-size: 16px; }
-  ul.plain li { display: block; }
 
   .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 32px; padding-bottom: 32px; border-top: 1px solid var(--line); max-width: none; }
 

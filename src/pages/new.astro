@@ -5,14 +5,16 @@ import NewEventForm from '../components/NewEventForm.vue';
 
 export const prerender = false;
 
+// Organisers must be signed in with Clerk to create an event.
+const { userId, redirectToSignIn } = Astro.locals.auth();
+if (!userId) return redirectToSignIn({ returnBackUrl: Astro.url.href });
 ---
 <Base title="Create an event · Lineup">
-  <Nav>
-  </Nav>
+  <Nav />
 
   <main class="wrap page">
     <h1>Create an event</h1>
-    <p class="muted">£29 one-time. Your page goes live as soon as payment succeeds.</p>
+    <p class="muted">Free. Your page goes live as soon as you create it.</p>
     <NewEventForm client:load />
   </main>
 </Base>

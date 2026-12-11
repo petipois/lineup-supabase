@@ -1,5 +1,4 @@
 import { createClient } from '@supabase/supabase-js';
-import type { AstroCookies } from 'astro';
 
 const url = import.meta.env.PUBLIC_SUPABASE_URL;
 const anonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
@@ -68,32 +67,34 @@ export async function fetchSteam(appId: number): Promise<SteamGame | null> {
 
 /* ───────────── events ───────────── */
 
-/** A paid, non-draft event by slug. Public. */
+/** A non-draft event by slug. Public. */
 export async function getLiveEvent(slug: string | undefined) {
   if (!slug) return null;
   const { data } = await admin
     .from('lineup_events')
     .select('*')
     .eq('slug', slug)
-    .eq('paid', true)
     .neq('status', 'draft')
     .maybeSingle();
   return data;
 }
 
-/** Cookie that proves the organiser opened their secret manage link. */
-export const manageCookie = (slug: string) => `lm_${slug}`;
-
-/** The event only if the key matches its secret manage token. */
-export async function getOwnedEvent(slug: string, key: string | undefined | null) {
-  if (!key) return null;
-  const { data } = await admin.from('lineup_events').select('*').eq('slug', slug).eq('manage_token', key).maybeSingle();
+/** The event only if the signed-in Clerk user owns it. */
+export async function getOwnedEvent(slug: string, userId: string | null | undefined) {
+  if (!userId) return null;
+  const { data } = await admin.from('lineup_events').select('*').eq('slug', slug).eq('owner_id', userId).maybeSingle();
   return data;
 }
 
-/** True when the visitor's cookie holds this event's manage token. */
-export function isOwner(event: { slug: string; manage_token: string }, cookies: AstroCookies) {
-  return cookies.get(manageCookie(event.slug))?.value === event.manage_token;
+/** True when the signed-in Clerk user owns this event. */
+export function isOwner(event: { owner_id: string | null }, userId: string | null | undefined) {
+  return !!userId && event.owner_id === userId;
+}
+
+/** True when submissions have closed by date. Capacity is still enforced by the DB trigger. */
+export function isClosed(event: { closes_at: string | null; status: string }) {
+  if (event.status === 'closed') return true;
+  return !!event.closes_at && new Date(event.closes_at).getTime() <= Date.now();
 }
 
 /** Questions stored on the event, in the shape the submit form expects. */
@@ -170,15 +171,16 @@ export async function submitGame(input: {
   return { ok: true };
 }
 
-/** Organiser only: set a decision. Needs the manage cookie for the submission's event. */
-export async function setStatus(cookies: AstroCookies, id: string, status: 'pending' | 'accepted' | 'rejected') {
+/** Organiser only: set a decision. The signed-in user must own the submission's event. */
+export async function setStatus(userId: string | null | undefined, id: string, status: 'pending' | 'accepted' | 'rejected') {
+  if (!userId) return null;
   const { data: sub } = await admin
     .from('lineup_submissions')
-    .select('id, game_name, lineup_events!inner(slug, manage_token)')
+    .select('id, game_name, lineup_events!inner(owner_id)')
     .eq('id', id)
     .maybeSingle();
-  const ev = sub?.lineup_events as { slug: string; manage_token: string } | undefined;
-  if (!sub || !ev || !isOwner(ev, cookies)) return null;
+  const ev = sub?.lineup_events as unknown as { owner_id: string | null } | undefined;
+  if (!sub || !ev || !isOwner(ev, userId)) return null;
 
   const { error } = await admin.from('lineup_submissions').update({ status }).eq('id', id);
   if (error) return null;

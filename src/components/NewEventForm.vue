@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
 import { STEAM_FIELDS, guessSteamField, type SteamField } from '../lib/steam';
+import type { ImportedForm } from '../lib/googleForm';
+
+/** Prefill from a Google Form import. Without it the form starts empty. */
+const props = defineProps<{ initial?: ImportedForm | null }>();
 
 type Q = {
   label: string;
@@ -9,6 +13,8 @@ type Q = {
   steam: SteamField | '';
   /** True once the organiser picks a Steam source themselves: stop guessing from the label. */
   steamPicked?: boolean;
+  /** Import warning, e.g. a multiple choice question that became short text. */
+  note?: string;
 };
 const steamOptions = Object.entries(STEAM_FIELDS) as [SteamField, string][];
 const urlFields: SteamField[] = ['website', 'store_url', 'trailer', 'screenshot'];
@@ -22,14 +28,24 @@ function onLabel(q: Q) {
 }
 const blank = (): Q => ({ label: '', type: 'text', required: true, steam: '' });
 
+// Imported questions get the same Steam suggestion as typed ones. A Steam match sets the type,
+// except a long text question stays long.
+function fromImport(q: ImportedForm['questions'][number]): Q {
+  const out: Q = { label: q.label, type: q.type, required: q.required, steam: '', note: q.note };
+  const type = q.type;
+  onLabel(out);
+  if (type === 'longtext') out.type = 'longtext';
+  return out;
+}
+
 const form = reactive({
-  title: '',
-  description: '',
+  title: props.initial?.title ?? '',
+  description: props.initial?.description ?? '',
   closes_at: '',
   max_submissions: '' as string | number,
   allow_released: true,
 });
-const questions = ref<Q[]>([blank()]);
+const questions = ref<Q[]>(props.initial ? props.initial.questions.map(fromImport) : [blank()]);
 const error = ref('');
 const loading = ref(false);
 
@@ -105,6 +121,7 @@ async function submit() {
             <option v-for="[key, name] in steamOptions" :key="key" :value="key">{{ name }}</option>
           </select>
         </label>
+        <p v-if="q.note" class="note">{{ q.note }}</p>
       </div>
       <p v-if="!questions.length" class="muted small">No custom questions.</p>
     </div>
@@ -139,6 +156,7 @@ h2 { font-size: 20px; }
 .q select { padding: 9px 10px; font-size: 14px; }
 .steam-src select { width: auto; font-size: 13px; padding: 6px 10px; }
 .steam-src.on span { color: var(--ok); }
+.note { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--amber); }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .check { display: flex; gap: 10px; align-items: center; }
 .check input { width: auto; }

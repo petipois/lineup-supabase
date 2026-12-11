@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { admin } from '../../lib/supabase';
+import { isSteamField } from '../../lib/steam';
 
 export const prerender = false;
 
@@ -25,6 +26,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       label: String(q?.label ?? '').trim().slice(0, 200),
       type: kinds.includes(q?.type) ? q.type : 'text',
       required: q?.required === true,
+      steam: isSteamField(q?.steam) ? q.steam : null,
     }))
     .filter((q: { label: string }) => q.label)
     .slice(0, 12);

@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { admin } from '../../lib/supabase';
+import { admin, countOwnedEvents, MAX_EVENTS_PER_ORGANISER } from '../../lib/supabase';
 import { isSteamField } from '../../lib/steam';
 
 export const prerender = false;
@@ -11,6 +11,11 @@ const fail = (error: string, status = 400) => Response.json({ error }, { status 
 export const POST: APIRoute = async ({ request, locals }) => {
   const { userId } = locals.auth();
   if (!userId) return fail('Sign in to create an event.', 401);
+
+  // One event per organiser for now. The form shows the waitlist instead; this is the backstop.
+  if ((await countOwnedEvents(userId)) >= MAX_EVENTS_PER_ORGANISER) {
+    return Response.json({ error: 'You already have an event. Multiple events are coming soon.', code: 'event_limit' }, { status: 403 });
+  }
 
   const b = await request.json().catch(() => null);
   if (!b) return fail('Bad request');

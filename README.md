@@ -8,11 +8,12 @@ Lineup is a free submission page for Steam festivals and showcases. Organisers c
 
 - **Sign in with Clerk** and create an event. Events are free. Each organiser can run one event for now; trying to create a second opens a waitlist that asks what they'd need from multiple events.
 - **Step-by-step event builder** in three steps: event details (title, description, closing date, optional maximum number of games, cover image), about the game (which Steam details to collect), and your questions.
-- **Start from a Google Form.** Only offered in the create-event onboarding: after clicking Create an event, paste a public Google Form link and Lineup copies its title, description and questions into the builder, ready to edit. The form must accept responses without a Google sign-in.
+- **Start from a Google Form.** When creating an event (or from the home page's Import a Google Form button), paste a public Google Form link and Lineup copies its title, description and questions into the builder, ready to edit. The form must accept responses without a Google sign-in.
 - **Custom questions**, up to 30: short text, long text, URL, pick one, checkboxes and dropdown (2 to 20 options each). A question can be linked to a Steam detail (description, trailer, genres, platforms, release date, developer, publisher, price, website, store page, screenshot) so it fills in automatically.
 - **Cover image** for the event page, stored in Supabase Storage.
 - **Live curation board** on the manage page: submitted games show as Steam capsules; open one to see every answer and accept or reject it.
-- **CSV export and import.** Download every submission as a spreadsheet, edit it, and import it back to update decisions and answers or add games collected elsewhere. Lineup shows what will change before anything is saved.
+- **CSV import in onboarding.** Right after an event is created, the manage page offers a one-time step to import games collected elsewhere from a CSV (Steam app ID and contact email per row; details come from Steam). Lineup shows what will change before anything is saved. This is the only place the import is offered.
+- **CSV export.** Download every submission from the manage page as a spreadsheet, with the contact email, decision and each answer in its own column.
 - **Lineup reveal.** The public lineup page stays hidden while submissions are open, then shows every accepted game once they close.
 - **Email notifications** (in progress): a confirmation email to developers when they submit, a digest to organisers after a set number of new submissions, and an email to developers when their game is approved or declined.
 

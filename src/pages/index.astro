@@ -5,14 +5,14 @@ import Nav from '../components/Nav.astro';
 const steps = [
   { n: '1', title: 'Create your event', body: 'Sign in, set a closing date, choose what Steam fills in and add up to 30 of your own questions. Or import them from the Google Form you already use.' },
   { n: '2', title: 'Developers submit', body: 'No account needed. A short two-step form: their Steam app ID fills in the game, then they add a contact email and answer your questions.' },
-  { n: '3', title: 'Curate live', body: 'Entries appear on your board instantly. Accept or reject with one click, and export or import a CSV whenever you need a spreadsheet.' },
+  { n: '3', title: 'Curate live', body: 'Entries appear on your board instantly. Accept or reject with one click, and export a CSV whenever you need a spreadsheet.' },
 ];
 
 const features = [
   { title: 'Two-step forms', body: 'About the game comes from Steam. Your questions come second. Short and simple for developers.' },
   { title: 'Your own questions', body: 'The contact email is already on the form. Add up to 30 more, in any of six question types.' },
   { title: 'A firm closing date', body: 'Every event has a deadline, with a live countdown on the page so developers never miss it.' },
-  { title: 'CSV export and import', body: 'Download every entry as a spreadsheet, and bring edits or outside entries back in.' },
+  { title: 'CSV export and import', body: 'Download every entry as a spreadsheet. Collected games elsewhere? Import them right after you create your event.' },
 ];
 
 // Shown on the page and sent as FAQPage data, so answer engines quote exactly what visitors read.
@@ -35,7 +35,7 @@ const faqs = [
   },
   {
     q: 'Can I export submissions to a spreadsheet?',
-    a: 'Yes. From your event\'s manage page, export every submission as a CSV, with the contact email, decision and each answer in its own column. Edit it in any spreadsheet app and import it back to update decisions and answers, or to add games you collected somewhere else. Lineup shows what will change before anything is saved.',
+    a: 'Yes. From your event\'s manage page, export every submission as a CSV, with the contact email, decision and each answer in its own column. If you already collected games somewhere else, you can import them from a CSV right after creating your event. Lineup shows what will change before anything is saved.',
   },
   {
     q: 'Do developers need an account?',
@@ -100,6 +100,7 @@ const pageSchema = [
       <p class="lead muted" data-hide>Organisers get an event page in a minute. Developers enter their Steam app ID and the form fills itself in.</p>
       <div class="row ctas" data-hide>
         <a href="/new" class="btn btn-primary btn-lg">Create an event</a>
+        <a href="/new?start=import" class="btn btn-ghost btn-lg">Import a Google Form</a>
       </div>
       <p class="muted small" data-hide>Free to run. Developers never need an account. <a href="/directory" class="demo-link">Browse events →</a></p>
     </div>
@@ -168,9 +169,16 @@ const pageSchema = [
             <li><i class="ok-dot"></i>Enter a Steam app ID and the answers Steam knows fill in.</li>
             <li><i class="ok-dot"></i>Every entry has the same fields, in the same place.</li>
             <li><i class="ok-dot"></i>A live board shows submissions the moment they arrive.</li>
-            <li><i class="ok-dot"></i>Still want a spreadsheet? Export a clean CSV, or import one back.</li>
+            <li><i class="ok-dot"></i>Still want a spreadsheet? Export a clean CSV any time.</li>
           </ul>
         </div>
+      </div>
+      <div class="card import-cta">
+        <div class="stack">
+          <h3>Already have a Google Form? Bring it with you.</h3>
+          <p class="muted">Paste the link and your questions move across to Lineup, ready to edit. No retyping.</p>
+        </div>
+        <a href="/new?start=import" class="btn btn-primary">Import your Google Form</a>
       </div>
     </div>
   </section>
@@ -479,6 +487,10 @@ const pageSchema = [
   .tag.bad { color: var(--bad); }
   .tag.amber { color: var(--amber); }
   .demo-link { color: var(--text); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+  .import-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; border-style: dashed; border-color: var(--amber); }
+  .import-cta .stack { gap: 6px; flex: 1 1 360px; }
+  .import-cta h3 { font-size: 20px; }
+  .import-cta p { margin: 0; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; font-size: 18px; }
   li { display: flex; gap: 12px; align-items: flex-start; }
   i { width: 8px; height: 8px; margin-top: 10px; border-radius: 50%; flex: none; }

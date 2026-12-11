@@ -31,7 +31,23 @@ const props = defineProps<{
   initial: Row[];
   supabaseUrl: string;
   anonKey: string;
+  /** True right after the event is created: show the onboarding step with the CSV import. */
+  welcome?: boolean;
 }>();
+
+/* ───── onboarding after creating the event ───── */
+
+const showWelcome = ref(!!props.welcome);
+const didImport = ref(false);
+const csvTools = ref<InstanceType<typeof CsvTools> | null>(null);
+onMounted(() => {
+  // Drop ?welcome=1 so a reload doesn't show the onboarding step again.
+  if (props.welcome) history.replaceState(null, '', location.pathname);
+});
+function onImported() {
+  didImport.value = true;
+  refetch();
+}
 
 /* ───── data, filters, live updates ───── */
 
@@ -143,6 +159,20 @@ const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
       <Countdown v-else-if="closesAt" :closes-at="closesAt" />
     </header>
 
+    <section v-if="showWelcome" class="card welcome" aria-labelledby="welcome-title">
+      <div class="stack">
+        <h2 id="welcome-title">{{ didImport ? 'Games imported' : 'Your event is live' }}</h2>
+        <p class="muted">
+          <template v-if="didImport">They're on your board below. You can import another file, or carry on.</template>
+          <template v-else>Already collected some games somewhere else? Bring them in from a CSV now. This is the only place the CSV import is offered, so do it before you continue.</template>
+        </p>
+      </div>
+      <div class="welcome-actions">
+        <button class="btn btn-sm btn-primary" type="button" @click="csvTools?.openImport()">{{ didImport ? 'Import another file' : 'Import from CSV' }}</button>
+        <button class="btn btn-sm btn-ghost" type="button" @click="showWelcome = false">{{ didImport ? 'Done' : 'Skip' }}</button>
+      </div>
+    </section>
+
     <div class="stats">
       <div class="card stat"><div class="n">{{ rows.length }}</div><div class="muted">Submissions</div></div>
       <div class="card stat"><div class="n">{{ count('pending') }}</div><div class="muted">Pending</div></div>
@@ -156,7 +186,7 @@ const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
           {{ label(t) }}
         </button>
       </div>
-      <CsvTools :slug="slug" :total="rows.length" @imported="refetch" />
+      <CsvTools ref="csvTools" :slug="slug" :total="rows.length" @imported="onImported" />
     </div>
 
     <div v-if="shown.length" class="grid">
@@ -245,6 +275,11 @@ h1 { font-size: 36px; }
 code { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; word-break: break-all; }
 .closed { align-self: flex-start; color: var(--bad); }
 
+.welcome { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; border-style: dashed; border-color: var(--amber); }
+.welcome .stack { gap: 6px; flex: 1 1 360px; }
+.welcome h2 { font-size: 20px; margin: 0; }
+.welcome p { margin: 0; }
+.welcome-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; }
 .stat { padding: 16px; }
 .n { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.1; }

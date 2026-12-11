@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 
-// Organiser only: download submissions as a CSV, or bring a CSV back in to update them
-// (decisions, emails, answers) and add games collected elsewhere. The server checks the file
-// first and shows what will change; nothing is saved until the organiser confirms.
+// Organiser only: download submissions as a CSV, or bring a CSV in to add games collected
+// elsewhere (and set decisions, emails, answers). The server checks the file first and shows
+// what will change; nothing is saved until the organiser confirms.
+// The import is only offered in the onboarding step right after an event is created: the
+// dashboard opens it with openImport(). The toolbar shows Export CSV alone.
 const props = defineProps<{ slug: string; total: number }>();
 const emit = defineEmits<{ imported: [] }>();
+defineExpose({ openImport });
 
 type Change = { line: number; game: string; action: 'add' | 'update'; details: string[] };
 type Report = { changes: Change[]; unchanged: number; errors: { line: number; message: string }[]; ignored: string[]; applied: boolean };
@@ -82,7 +85,6 @@ const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? o
 <template>
   <div class="csv">
     <a class="btn btn-sm btn-ghost" :href="exportUrl" download :aria-disabled="!total" :class="{ off: !total }">Export CSV</a>
-    <button class="btn btn-sm btn-ghost" type="button" @click="openImport">Import CSV</button>
 
     <dialog ref="dialog" class="modal" aria-labelledby="csv-title" @click="onDialogClick">
       <div class="sheet">
@@ -94,8 +96,9 @@ const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? o
         <div class="body">
           <template v-if="!report?.applied">
             <p class="muted small">
-              Update decisions, contact emails and answers, or add games you collected somewhere else. The easiest way is to
-              <a :href="exportUrl" download>export a CSV</a>, edit it in your spreadsheet app, and import it here.
+              Add games you collected somewhere else, such as an old Google Form or a spreadsheet. Each row needs a
+              <b>Steam app ID</b> and a <b>Contact email</b>. For the right column headings,
+              <a :href="exportUrl" download>download a CSV</a> of your event first and fill it in.
             </p>
             <ul class="muted small rules">
               <li>Rows match your games by <b>Submission ID</b>, or by <b>Steam app ID</b>.</li>

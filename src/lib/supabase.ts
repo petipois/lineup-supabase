@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { fetchSteam, isSteamField, parseAppId, type SteamField } from './steam';
 
 const url = import.meta.env.PUBLIC_SUPABASE_URL;
 const anonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
@@ -15,18 +16,10 @@ export const publicConfig = { supabaseUrl: url, anonKey };
 /* ───────────── types ───────────── */
 
 export type QuestionType = 'text' | 'longtext' | 'url';
-export type Question = { id: string; label: string; type: QuestionType; required: boolean };
+/** `steam` links a question to a Steam detail, so the developer's form fills it in. */
+export type Question = { id: string; label: string; type: QuestionType; required: boolean; steam?: SteamField | null };
 /** The shape the Vue form expects. */
-export type Field = { id: string; label: string; kind: QuestionType; required: boolean };
-
-export type SteamGame = {
-  steam_app_id: number;
-  game_name: string;
-  header_image: string;
-  short_description: string;
-  release_date: string;
-  developers: string;
-};
+export type Field = { id: string; label: string; kind: QuestionType; required: boolean; steam: SteamField | null };
 
 export type PublicSubmission = {
   id: string;
@@ -38,32 +31,6 @@ export type PublicSubmission = {
 
 /** Columns anyone may read. Never add dev_email or answers here. */
 export const PUBLIC_SUBMISSION_COLUMNS = 'id, game_name, developers, header_image, status';
-
-/* ───────────── steam ───────────── */
-
-/** Accepts a store URL (…/app/123456/…) or a bare app ID. */
-export function parseAppId(input: string): number | null {
-  const m = input.match(/app\/(\d+)/) ?? input.trim().match(/^(\d+)$/);
-  return m ? Number(m[1]) : null;
-}
-
-/** Server side only: Steam's store API does not allow browser requests. */
-export async function fetchSteam(appId: number): Promise<SteamGame | null> {
-  const res = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appId}&l=english`);
-  if (!res.ok) return null;
-  const json = await res.json();
-  const entry = json?.[appId];
-  if (!entry?.success) return null;
-  const g = entry.data;
-  return {
-    steam_app_id: appId,
-    game_name: g.name,
-    header_image: g.header_image,
-    short_description: g.short_description ?? '',
-    release_date: g.release_date?.date ?? '',
-    developers: (g.developers ?? []).join(', '),
-  };
-}
 
 /* ───────────── events ───────────── */
 
@@ -99,7 +66,13 @@ export function isClosed(event: { closes_at: string | null; status: string }) {
 
 /** Questions stored on the event, in the shape the submit form expects. */
 export function getFields(event: { questions: Question[] | null }): Field[] {
-  return (event.questions ?? []).map((q) => ({ id: q.id, label: q.label, kind: q.type, required: q.required }));
+  return (event.questions ?? []).map((q) => ({
+    id: q.id,
+    label: q.label,
+    kind: q.type,
+    required: q.required,
+    steam: isSteamField(q.steam) ? q.steam : null,
+  }));
 }
 
 /* ───────────── submissions ───────────── */
@@ -128,14 +101,37 @@ export async function getRows(eventId: string) {
 
 export type SubmitResult = { ok: true } | { ok: false; status: number; error: string };
 
+/** Checks a reCAPTCHA v2 token with Google. Without a secret key, only local dev is let through. */
+export async function verifyCaptcha(token: string, ip?: string): Promise<boolean> {
+  const secret = import.meta.env.RECAPTCHA_SECRET_KEY;
+  if (!secret) {
+    if (import.meta.env.DEV) {
+      console.warn('[captcha] RECAPTCHA_SECRET_KEY is not set: skipping the check in dev.');
+      return true;
+    }
+    return false;
+  }
+  if (!token) return false;
+  const body = new URLSearchParams({ secret, response: token });
+  if (ip) body.set('remoteip', ip);
+  const res = await fetch('https://www.google.com/recaptcha/api/siteverify', { method: 'POST', body }).catch(() => null);
+  const json = await res?.json().catch(() => null);
+  return json?.success === true;
+}
+
 /** Public submit: validates everything server side. Restrictions are also enforced by a DB trigger. */
 export async function submitGame(input: {
   slug: string;
   steam: string;
   email: string;
   answers: Record<string, string>;
+  captcha: string;
+  ip?: string;
 }): Promise<SubmitResult> {
   const fail = (status: number, error: string): SubmitResult => ({ ok: false, status, error });
+
+  // Bots first, before any database or Steam work.
+  if (!(await verifyCaptcha(input.captcha, input.ip))) return fail(400, 'Please confirm you are not a robot.');
 
   const event = await getLiveEvent(input.slug);
   if (!event) return fail(404, 'Event not found');
@@ -144,23 +140,26 @@ export async function submitGame(input: {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(400, 'Enter a valid contact email.');
 
   const appId = parseAppId(input.steam ?? '');
-  if (!appId) return fail(400, 'Enter a Steam link or app ID.');
+  if (!appId) return fail(400, 'Enter your Steam app ID (numbers only).');
 
   // Never trust game details from the browser: fetch them again on the server.
   const game = await fetchSteam(appId);
-  if (!game) return fail(404, 'We could not find that game on Steam.');
+  if (!game) return fail(404, 'We could not find that app ID on Steam.');
+  const { details, ...gameColumns } = game;
 
-  // Keep only answers to this event's questions, and check required ones.
+  // Keep only answers to this event's questions. A Steam-linked question left blank
+  // takes the Steam value; anything Steam doesn't have, the developer must answer.
   const answers: Record<string, string> = {};
   for (const q of (event.questions ?? []) as Question[]) {
-    const v = String(input.answers?.[q.id] ?? '').trim().slice(0, 2000);
+    let v = String(input.answers?.[q.id] ?? '').trim().slice(0, 2000);
+    if (!v && isSteamField(q.steam)) v = details[q.steam] ?? '';
     if (q.required && !v) return fail(400, `"${q.label}" is required.`);
     if (v) answers[q.id] = v;
   }
 
   const { error } = await admin
     .from('lineup_submissions')
-    .insert({ event_id: event.id, ...game, dev_email: email, answers });
+    .insert({ event_id: event.id, ...gameColumns, dev_email: email, answers });
 
   if (error) {
     if (error.code === '23505') return fail(409, 'This game has already been submitted.');

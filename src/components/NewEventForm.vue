@@ -1,7 +1,26 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
+import { STEAM_FIELDS, guessSteamField, type SteamField } from '../lib/steam';
 
-type Q = { label: string; type: 'text' | 'longtext' | 'url'; required: boolean };
+type Q = {
+  label: string;
+  type: 'text' | 'longtext' | 'url';
+  required: boolean;
+  steam: SteamField | '';
+  /** True once the organiser picks a Steam source themselves: stop guessing from the label. */
+  steamPicked?: boolean;
+};
+const steamOptions = Object.entries(STEAM_FIELDS) as [SteamField, string][];
+const urlFields: SteamField[] = ['website', 'store_url', 'trailer', 'screenshot'];
+const longFields: SteamField[] = ['about'];
+
+// Suggest a Steam source from the question's wording until the organiser chooses one.
+function onLabel(q: Q) {
+  if (q.steamPicked) return;
+  q.steam = guessSteamField(q.label) ?? '';
+  if (q.steam) q.type = urlFields.includes(q.steam) ? 'url' : longFields.includes(q.steam) ? 'longtext' : q.type;
+}
+const blank = (): Q => ({ label: '', type: 'text', required: true, steam: '' });
 
 const form = reactive({
   title: '',
@@ -10,12 +29,12 @@ const form = reactive({
   max_submissions: '' as string | number,
   allow_released: true,
 });
-const questions = ref<Q[]>([{ label: '', type: 'text', required: true }]);
+const questions = ref<Q[]>([blank()]);
 const error = ref('');
 const loading = ref(false);
 
 const add = () => {
-  if (questions.value.length < 12) questions.value.push({ label: '', type: 'text', required: true });
+  if (questions.value.length < 12) questions.value.push(blank());
 };
 const remove = (i: number) => questions.value.splice(i, 1);
 
@@ -30,7 +49,7 @@ async function submit() {
       body: JSON.stringify({
         ...form,
         closes_at: form.closes_at ? new Date(form.closes_at).toISOString() : '',
-        questions: questions.value,
+        questions: questions.value.map(({ label, type, required, steam }) => ({ label, type, required, steam: steam || null })),
       }),
     });
     const json = await res.json();
@@ -62,10 +81,13 @@ async function submit() {
         <h2>Questions for developers</h2>
         <button type="button" class="btn btn-sm btn-ghost" :disabled="questions.length >= 12" @click="add">Add question</button>
       </div>
-      <p class="muted small">Steam details and a contact email are always collected. Up to 12 questions.</p>
+      <p class="muted small">
+        Developers enter their Steam app ID. We always collect the game's name, image and developer, plus a contact email.
+        Link a question to Steam and it fills itself in; developers answer the rest. Up to 12 questions.
+      </p>
 
       <div v-for="(q, i) in questions" :key="i" class="q">
-        <input v-model="q.label" maxlength="200" placeholder="Question, e.g. Why should we pick your game?" :aria-label="`Question ${i + 1}`" />
+        <input v-model="q.label" maxlength="200" placeholder="Question, e.g. Link to your trailer" :aria-label="`Question ${i + 1}`" @input="onLabel(q)" />
         <select v-model="q.type" aria-label="Type">
           <option value="text">Short text</option>
           <option value="longtext">Long text</option>
@@ -76,6 +98,13 @@ async function submit() {
           <option :value="false">Optional</option>
         </select>
         <button type="button" class="btn btn-sm btn-ghost" @click="remove(i)">Remove</button>
+        <label class="steam-src" :class="{ on: q.steam }">
+          <span>Fill from Steam</span>
+          <select v-model="q.steam" :aria-label="`Fill question ${i + 1} from Steam`" @change="q.steamPicked = true">
+            <option value="">No, developers answer</option>
+            <option v-for="[key, name] in steamOptions" :key="key" :value="key">{{ name }}</option>
+          </select>
+        </label>
       </div>
       <p v-if="!questions.length" class="muted small">No custom questions.</p>
     </div>
@@ -105,7 +134,11 @@ async function submit() {
 .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 h2 { font-size: 20px; }
 .small { font-size: 13px; }
-.q { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; }
+.q { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.steam-src { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.q select { padding: 9px 10px; font-size: 14px; }
+.steam-src select { width: auto; font-size: 13px; padding: 6px 10px; }
+.steam-src.on span { color: var(--ok); }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .check { display: flex; gap: 10px; align-items: center; }
 .check input { width: auto; }

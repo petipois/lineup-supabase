@@ -17,7 +17,19 @@ const subs = await getPublicSubmissions(event.id);
 const isOwner = checkOwner(event, Astro.locals.auth().userId);
 const closed = isClosed(event);
 ---
-<Base title={`${event.title} · Lineup`} description={event.description}>
+<Base
+  title={`Submit your game to ${event.title} · Lineup`}
+  description={event.description || `Submit your Steam game to ${event.title}. Enter your Steam app ID and the form fills itself in. Free, no account needed.`}
+  jsonLd={{
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: `Submit your game to ${event.title}`,
+    description: event.description || undefined,
+    url: new URL(`/showcase/${slug}`, Astro.url.origin).href,
+    isPartOf: { '@id': `${Astro.url.origin}/#website` },
+    ...(event.closes_at ? { expires: event.closes_at } : {}),
+  }}
+>
   <Nav>
     {isOwner && <a href={`/showcase/${slug}/manage`} class="btn btn-ghost">Manage event</a>}
     <a href={`/showcase/${slug}/lineup`} class="muted">The lineup</a>

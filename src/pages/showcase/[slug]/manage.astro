@@ -14,7 +14,7 @@ if (!event) return new Response('Not found', { status: 404 });
 
 const rows = await getRows(event.id);
 ---
-<Base title={`Manage · ${event.title}`}>
+<Base title={`Manage · ${event.title}`} noindex>
   <Nav>
     <a href={`/showcase/${slug}`} class="muted">Event page</a>
     <a href={`/showcase/${slug}/lineup`} class="btn btn-ghost">Reveal</a>

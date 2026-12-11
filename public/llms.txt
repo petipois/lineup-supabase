@@ -1,0 +1,20 @@
+# Lineup
+
+> Lineup is a free submission page for Steam festivals and showcases. Organisers create an event page; developers submit their games by entering a Steam app ID, and the form fills itself in from Steam. Every entry appears on a live board where the organiser accepts or rejects it.
+
+## For organisers
+- Sign in, then create an event: title, description, closing date, optional maximum number of games, and custom questions for developers.
+- Each question can be linked to a Steam detail (description, trailer, genres, platforms, release date, developer, publisher, price, website, store page, screenshot) so it fills in automatically.
+- The dashboard shows submitted games as Steam capsules; click one to see every answer and accept or reject it.
+- One organiser can run several events; all are listed under My events.
+
+## For developers
+- No account needed and free to submit.
+- Enter your Steam app ID (the number in your store URL, e.g. store.steampowered.com/app/2871040).
+- Check the answers filled in from Steam, add a contact email, answer the remaining questions, and pass the reCAPTCHA check.
+- The organiser's decision is shown on the event's public lineup page.
+
+## Pages
+- [Home](/): what Lineup is, how it works, FAQ
+- Event pages: /showcase/{event}, where developers submit their games
+- Lineups: /showcase/{event}/lineup, the accepted games

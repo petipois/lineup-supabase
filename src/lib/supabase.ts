@@ -163,6 +163,57 @@ export function getFields(event: { questions: Question[] | null }): Field[] {
   }));
 }
 
+/* ───────────── event images ───────────── */
+
+/** Public Storage bucket for event cover images. Files sit under `<event id>/`. */
+export const EVENT_IMAGE_BUCKET = 'event-images';
+// Netlify functions accept about 6 MB per request; the browser shrinks big photos before upload.
+export const EVENT_IMAGE_MAX_BYTES = 4 * 1024 * 1024;
+const IMAGE_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+
+/** Public URL of an event's cover image, or null when it has none. */
+export function eventImageUrl(event: { image_path?: string | null }) {
+  if (!event.image_path) return null;
+  return admin.storage.from(EVENT_IMAGE_BUCKET).getPublicUrl(event.image_path).data.publicUrl;
+}
+
+/** Organiser only: upload a new cover image for an event they own and drop the old one. */
+export async function setEventImage(userId: string | null | undefined, slug: string, file: File) {
+  const event = await getOwnedEvent(slug, userId);
+  if (!event) return { ok: false as const, status: 404, error: 'Event not found' };
+  const ext = IMAGE_TYPES[file.type];
+  if (!ext) return { ok: false as const, status: 400, error: 'Use a JPG, PNG, WebP or GIF image.' };
+  if (file.size > EVENT_IMAGE_MAX_BYTES) return { ok: false as const, status: 400, error: 'Images can be up to 4 MB.' };
+
+  // A new name each time, so browsers and the CDN never show a stale image.
+  const path = `${event.id}/${crypto.randomUUID()}.${ext}`;
+  const bucket = admin.storage.from(EVENT_IMAGE_BUCKET);
+  const { error } = await bucket.upload(path, file, { contentType: file.type, cacheControl: '31536000', upsert: false });
+  if (error) {
+    console.error('[event image] upload failed', error);
+    return { ok: false as const, status: 500, error: 'Could not upload the image.' };
+  }
+  const { error: dbError } = await admin.from('lineup_events').update({ image_path: path }).eq('id', event.id);
+  if (dbError) {
+    await bucket.remove([path]);
+    console.error('[event image] save failed', dbError);
+    return { ok: false as const, status: 500, error: 'Could not save the image.' };
+  }
+  if (event.image_path) await bucket.remove([event.image_path]);
+  return { ok: true as const, url: eventImageUrl({ image_path: path })! };
+}
+
+/** Organiser only: remove an event's cover image. */
+export async function removeEventImage(userId: string | null | undefined, slug: string) {
+  const event = await getOwnedEvent(slug, userId);
+  if (!event) return false;
+  if (!event.image_path) return true;
+  const { error } = await admin.from('lineup_events').update({ image_path: null }).eq('id', event.id);
+  if (error) return false;
+  await admin.storage.from(EVENT_IMAGE_BUCKET).remove([event.image_path]);
+  return true;
+}
+
 /* ───────────── submissions ───────────── */
 
 /** Public board data: safe columns only. */
@@ -171,6 +222,12 @@ export async function getPublicSubmissions(eventId: string, status?: PublicSubmi
   if (status) q = q.eq('status', status);
   const { data } = await q.order('created_at', { ascending: status ? true : false });
   return (data ?? []) as PublicSubmission[];
+}
+
+/** Public: how many games have been submitted. Names are never sent to the event page. */
+export async function countSubmissions(eventId: string) {
+  const { count } = await admin.from('lineup_submissions').select('id', { count: 'exact', head: true }).eq('event_id', eventId);
+  return count ?? 0;
 }
 
 /** Organiser only: every column, with the contact email and the first answer for the table. */

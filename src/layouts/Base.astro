@@ -55,7 +55,7 @@ const siteSchema = [
     '@id': `${origin}/#organization`,
     name: SITE_NAME,
     url: `${origin}/`,
-    logo: `${origin}/favicon.svg`,
+    logo: `${origin}/icon-512.png`,
   },
 ];
 const schemas = [...siteSchema, ...(Array.isArray(jsonLd) ? jsonLd : [jsonLd])];
@@ -75,8 +75,11 @@ const gaId = PUBLIC_GA_MEASUREMENT_ID?.trim() || null;
     <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'} />
     <meta name="theme-color" content="#0f1115" />
     <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="Lineup" />
     <link rel="sitemap" href="/sitemap.xml" />
 
     <!-- Open Graph -->

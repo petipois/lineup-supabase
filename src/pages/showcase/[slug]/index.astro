@@ -2,17 +2,18 @@
 import Base from '../../../layouts/Base.astro';
 import Nav from '../../../components/Nav.astro';
 import SubmitForm from '../../../components/SubmitForm.vue';
-import LiveBoard from '../../../components/LiveBoard.vue';
+import SubmissionCount from '../../../components/SubmissionCount.vue';
 import Countdown from '../../../components/Countdown.vue';
-import { getLiveEvent, getFields, getPublicSubmissions, isOwner as checkOwner, isClosed, publicConfig, recaptchaSiteKey } from '../../../lib/supabase';
+import { countSubmissions, eventImageUrl, getLiveEvent, getFields, isOwner as checkOwner, isClosed, recaptchaSiteKey } from '../../../lib/supabase';
 
 const { slug } = Astro.params;
 const event = await getLiveEvent(slug);
 if (!event) return new Response('Event not found', { status: 404 });
 
 const fields = getFields(event);
-// Public columns only. Contact emails and answers are never sent to the browser here.
-const subs = await getPublicSubmissions(event.id);
+// Only the number of submissions is public here. Which games entered stays private until the lineup reveal.
+const count = await countSubmissions(event.id);
+const imageUrl = eventImageUrl(event);
 
 const isOwner = checkOwner(event, Astro.locals.auth().userId);
 const closed = isClosed(event);
@@ -20,6 +21,8 @@ const closed = isClosed(event);
 <Base
   title={`Submit your game to ${event.title} · Lineup`}
   description={event.description || `Submit your Steam game to ${event.title}. Enter your Steam app ID and the form fills itself in. Free, no account needed.`}
+  image={imageUrl ?? undefined}
+  imageAlt={imageUrl ? `${event.title} cover image` : undefined}
   jsonLd={{
     '@context': 'https://schema.org',
     '@type': 'WebPage',
@@ -27,6 +30,7 @@ const closed = isClosed(event);
     description: event.description || undefined,
     url: new URL(`/showcase/${slug}`, Astro.url.origin).href,
     isPartOf: { '@id': `${Astro.url.origin}/#website` },
+    ...(imageUrl ? { image: imageUrl } : {}),
     ...(event.closes_at ? { expires: event.closes_at } : {}),
   }}
 >
@@ -35,13 +39,19 @@ const closed = isClosed(event);
     <a href={`/showcase/${slug}/lineup`} class="muted">The lineup</a>
   </Nav>
 
-  <section class="wrap head stack">
-    {closed
-      ? <div class="pill closed"><span class="dot"></span>Submissions closed</div>
-      : <div class="pill open"><span class="dot"></span>Open for submissions</div>}
-    <h1>{event.title}</h1>
-    <p class="muted desc">{event.description}</p>
-    {!closed && event.closes_at && <Countdown client:load closesAt={event.closes_at} />}
+  <section class="wrap hero" class:list={[{ 'has-image': imageUrl }]}>
+    {imageUrl && (
+      <div class="cover">
+        <img src={imageUrl} alt="" fetchpriority="high" />
+      </div>
+    )}
+    <div class="head stack">
+      {closed
+        ? <div class="pill closed"><span class="dot"></span>Submissions closed</div>
+        : <div class="pill open"><span class="dot"></span>Open for submissions</div>}
+      <h1>{event.title}</h1>
+      {event.description && <p class="muted desc">{event.description}</p>}
+    </div>
   </section>
 
   <section class="wrap main">
@@ -55,29 +65,43 @@ const closed = isClosed(event);
         )
         : <SubmitForm client:load slug={slug!} fields={fields ?? []} recaptchaSiteKey={recaptchaSiteKey} />}
     </div>
-    <div class="right">
-      <LiveBoard
-        client:load
-        eventId={event.id}
-        initial={subs ?? []}
-        supabaseUrl={publicConfig.supabaseUrl}
-        anonKey={publicConfig.anonKey}
-      />
-    </div>
+    <aside class="right stack">
+      <SubmissionCount client:load slug={slug!} initial={count} max={event.max_submissions ?? null} live={!closed} />
+      {!closed && event.closes_at && <div class="when"><Countdown client:load closesAt={event.closes_at} /></div>}
+      <div class="card stack note">
+        <h2>How it works</h2>
+        <p class="muted small">Enter your Steam app ID and the form fills itself in. The organiser reviews every game, and the final lineup is revealed on <a href={`/showcase/${slug}/lineup`}>the lineup page</a>.</p>
+      </div>
+    </aside>
   </section>
 </Base>
 
 <style>
-  .head { padding-top: 32px; padding-bottom: 24px; gap: 16px; }
+  .hero { padding-top: 32px; padding-bottom: 24px; }
+  .cover { aspect-ratio: 8 / 3; border-radius: 20px; overflow: hidden; background: var(--capsule); border: 1px solid var(--line); }
+  .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .has-image .head { margin-top: -72px; padding: 0 32px; position: relative; }
+  .has-image .head .pill { background: var(--bg); }
+  .has-image h1 { text-shadow: 0 2px 24px rgba(0, 0, 0, 0.6); }
+  .head { gap: 16px; }
   .open { align-self: flex-start; color: var(--ok); }
   .closed { align-self: flex-start; color: var(--bad); }
   h1 { font-size: 52px; line-height: 1.05; letter-spacing: -0.02em; }
   .desc { font-size: 18px; max-width: 680px; }
   .main { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px; padding-top: 16px; padding-bottom: 72px; }
-  .left { flex: 1 1 460px; min-width: 0; }
-  .right { flex: 1 1 400px; min-width: 0; }
+  .left { flex: 2 1 520px; min-width: 0; }
+  .right { flex: 1 1 300px; min-width: 0; gap: 16px; position: sticky; top: 24px; }
+  .when { display: flex; }
+  .when > :global(*) { flex: 1; }
+  .note { gap: 10px; padding: 22px; }
+  .note h2 { font-size: 16px; color: var(--muted); font-weight: 600; }
+  .small { font-size: 14px; }
+  .note a, .closed-card a { color: var(--amber); }
   .closed-card { gap: 10px; }
   .closed-card h2 { font-size: 22px; }
-  .closed-card a { color: var(--amber); }
-  @media (max-width: 640px) { h1 { font-size: 36px; } }
+  @media (max-width: 900px) { .right { position: static; } }
+  @media (max-width: 640px) {
+    h1 { font-size: 36px; }
+    .has-image .head { margin-top: -40px; padding: 0 16px; }
+  }
 </style>

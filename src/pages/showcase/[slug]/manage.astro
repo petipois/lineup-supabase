@@ -2,7 +2,8 @@
 import Base from '../../../layouts/Base.astro';
 import Nav from '../../../components/Nav.astro';
 import ManageDashboard from '../../../components/ManageDashboard.vue';
-import { getFields, getOwnedEvent, getRows, isClosed, publicConfig } from '../../../lib/supabase';
+import EventImageUpload from '../../../components/EventImageUpload.vue';
+import { eventImageUrl, getFields, getOwnedEvent, getRows, isClosed, publicConfig } from '../../../lib/supabase';
 
 const { slug } = Astro.params;
 const { userId, redirectToSignIn } = Astro.locals.auth();
@@ -21,6 +22,7 @@ const rows = await getRows(event.id);
   </Nav>
 
   <main class="wrap" style="padding-top:32px;padding-bottom:72px">
+    <EventImageUpload client:load slug={slug!} initialUrl={eventImageUrl(event)} />
     <ManageDashboard
       client:load
       slug={slug!}

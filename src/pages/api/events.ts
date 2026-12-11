@@ -1,10 +1,10 @@
 import type { APIRoute } from 'astro';
 import { admin, countOwnedEvents, MAX_EVENTS_PER_ORGANISER } from '../../lib/supabase';
 import { isSteamField } from '../../lib/steam';
+import { cleanOptions, isChoiceType, isQuestionType, MIN_OPTIONS } from '../../lib/questions';
 
 export const prerender = false;
 
-const kinds = ['text', 'longtext', 'url'];
 const fail = (error: string, status = 400) => Response.json({ error }, { status });
 
 // Organiser only: create an event owned by the signed-in Clerk user. Free, live straight away.
@@ -26,15 +26,24 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (description.length > 600) return fail('Description is too long.');
 
   const questions = (Array.isArray(b.questions) ? b.questions : [])
-    .map((q: any, i: number) => ({
-      id: `q${i + 1}`,
-      label: String(q?.label ?? '').trim().slice(0, 200),
-      type: kinds.includes(q?.type) ? q.type : 'text',
-      required: q?.required === true,
-      steam: isSteamField(q?.steam) ? q.steam : null,
-    }))
+    .map((q: any) => {
+      const type = isQuestionType(q?.type) ? q.type : 'text';
+      const choice = isChoiceType(type);
+      return {
+        label: String(q?.label ?? '').trim().slice(0, 200),
+        type,
+        required: q?.required === true,
+        // Choice questions are answered by the developer, never filled from Steam.
+        steam: !choice && isSteamField(q?.steam) ? q.steam : null,
+        ...(choice ? { options: cleanOptions(q?.options) } : {}),
+      };
+    })
     .filter((q: { label: string }) => q.label)
-    .slice(0, 12);
+    .slice(0, 12)
+    .map((q: object, i: number) => ({ id: `q${i + 1}`, ...q }));
+
+  const thin = questions.find((q: { options?: string[] }) => q.options && q.options.length < MIN_OPTIONS);
+  if (thin) return fail(`"${thin.label}" needs at least ${MIN_OPTIONS} options.`);
 
   const max = b.max_submissions ? parseInt(String(b.max_submissions), 10) : null;
   if (max !== null && (!(max >= 1) || max > 5000)) return fail('Max submissions must be 1 to 5000.');

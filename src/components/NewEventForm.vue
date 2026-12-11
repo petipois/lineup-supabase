@@ -2,14 +2,17 @@
 import { reactive, ref } from 'vue';
 import { STEAM_FIELDS, guessSteamField, type SteamField } from '../lib/steam';
 import type { ImportedForm } from '../lib/googleForm';
+import { QUESTION_TYPES, MAX_OPTIONS, MAX_OPTION_LENGTH, isChoiceType, type QuestionType } from '../lib/questions';
 
 /** Prefill from a Google Form import. Without it the form starts empty. */
 const props = defineProps<{ initial?: ImportedForm | null }>();
 
 type Q = {
   label: string;
-  type: 'text' | 'longtext' | 'url';
+  type: QuestionType;
   required: boolean;
+  /** Choices for pick one, checkboxes and dropdown questions. */
+  options: string[];
   steam: SteamField | '';
   /** True once the organiser picks a Steam source themselves: stop guessing from the label. */
   steamPicked?: boolean;
@@ -22,16 +25,33 @@ const longFields: SteamField[] = ['about'];
 
 // Suggest a Steam source from the question's wording until the organiser chooses one.
 function onLabel(q: Q) {
-  if (q.steamPicked) return;
+  if (q.steamPicked || isChoiceType(q.type)) return;
   q.steam = guessSteamField(q.label) ?? '';
   if (q.steam) q.type = urlFields.includes(q.steam) ? 'url' : longFields.includes(q.steam) ? 'longtext' : q.type;
 }
-const blank = (): Q => ({ label: '', type: 'text', required: true, steam: '' });
+const blank = (): Q => ({ label: '', type: 'text', required: true, steam: '', options: [] });
+const typeOptions = Object.entries(QUESTION_TYPES) as [QuestionType, string][];
+
+// Switching to a choice type starts two empty options and drops any Steam link.
+function onType(q: Q) {
+  if (!isChoiceType(q.type)) return;
+  q.steam = '';
+  while (q.options.length < 2) q.options.push('');
+}
+const addOption = (q: Q) => {
+  if (q.options.length < MAX_OPTIONS) q.options.push('');
+};
+const removeOption = (q: Q, i: number) => q.options.splice(i, 1);
+const moveOption = (q: Q, i: number, by: number) => {
+  const j = i + by;
+  if (j < 0 || j >= q.options.length) return;
+  [q.options[i], q.options[j]] = [q.options[j], q.options[i]];
+};
 
 // Imported questions get the same Steam suggestion as typed ones. A Steam match sets the type,
 // except a long text question stays long.
 function fromImport(q: ImportedForm['questions'][number]): Q {
-  const out: Q = { label: q.label, type: q.type, required: q.required, steam: '', note: q.note };
+  const out: Q = { label: q.label, type: q.type, required: q.required, steam: '', options: [...(q.options ?? [])], note: q.note };
   const type = q.type;
   onLabel(out);
   if (type === 'longtext') out.type = 'longtext';
@@ -65,7 +85,11 @@ async function submit() {
       body: JSON.stringify({
         ...form,
         closes_at: form.closes_at ? new Date(form.closes_at).toISOString() : '',
-        questions: questions.value.map(({ label, type, required, steam }) => ({ label, type, required, steam: steam || null })),
+        questions: questions.value.map(({ label, type, required, steam, options }) =>
+          isChoiceType(type)
+            ? { label, type, required, steam: null, options: options.map((o) => o.trim()).filter(Boolean) }
+            : { label, type, required, steam: steam || null },
+        ),
       }),
     });
     const json = await res.json();
@@ -104,17 +128,25 @@ async function submit() {
 
       <div v-for="(q, i) in questions" :key="i" class="q">
         <input v-model="q.label" maxlength="200" placeholder="Question, e.g. Link to your trailer" :aria-label="`Question ${i + 1}`" @input="onLabel(q)" />
-        <select v-model="q.type" aria-label="Type">
-          <option value="text">Short text</option>
-          <option value="longtext">Long text</option>
-          <option value="url">URL</option>
+        <select v-model="q.type" aria-label="Type" @change="onType(q)">
+          <option v-for="[key, name] in typeOptions" :key="key" :value="key">{{ name }}</option>
         </select>
         <select v-model="q.required" aria-label="Required">
           <option :value="true">Required</option>
           <option :value="false">Optional</option>
         </select>
         <button type="button" class="btn btn-sm btn-ghost" @click="remove(i)">Remove</button>
-        <label class="steam-src" :class="{ on: q.steam }">
+        <div v-if="isChoiceType(q.type)" class="options">
+          <div v-for="(o, j) in q.options" :key="j" class="option">
+            <span class="mark" :class="q.type" aria-hidden="true">{{ q.type === 'dropdown' ? j + 1 + '.' : '' }}</span>
+            <input v-model="q.options[j]" :maxlength="MAX_OPTION_LENGTH" :placeholder="`Option ${j + 1}`" :aria-label="`Question ${i + 1}, option ${j + 1}`" :required="j < 2" />
+            <button type="button" class="btn btn-sm btn-ghost" :disabled="j === 0" :aria-label="`Move option ${j + 1} up`" @click="moveOption(q, j, -1)">↑</button>
+            <button type="button" class="btn btn-sm btn-ghost" :disabled="j === q.options.length - 1" :aria-label="`Move option ${j + 1} down`" @click="moveOption(q, j, 1)">↓</button>
+            <button type="button" class="btn btn-sm btn-ghost" :disabled="q.options.length <= 2" :aria-label="`Remove option ${j + 1}`" @click="removeOption(q, j)">✕</button>
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost add-option" :disabled="q.options.length >= MAX_OPTIONS" @click="addOption(q)">Add option</button>
+        </div>
+        <label v-else class="steam-src" :class="{ on: q.steam }">
           <span>Fill from Steam</span>
           <select v-model="q.steam" :aria-label="`Fill question ${i + 1} from Steam`" @change="q.steamPicked = true">
             <option value="">No, developers answer</option>
@@ -156,6 +188,13 @@ h2 { font-size: 20px; }
 .q select { padding: 9px 10px; font-size: 14px; }
 .steam-src select { width: auto; font-size: 13px; padding: 6px 10px; }
 .steam-src.on span { color: var(--ok); }
+.options { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; padding-left: 4px; }
+.option { display: grid; grid-template-columns: 22px 1fr auto auto auto; gap: 6px; align-items: center; }
+.option input { padding: 7px 10px; font-size: 14px; }
+.mark { width: 14px; height: 14px; border: 2px solid var(--muted); border-radius: 50%; font-size: 12px; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+.mark.checkboxes { border-radius: 3px; }
+.mark.dropdown { border: none; width: auto; }
+.add-option { align-self: flex-start; margin-left: 28px; }
 .note { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--amber); }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .check { display: flex; gap: 10px; align-items: center; }

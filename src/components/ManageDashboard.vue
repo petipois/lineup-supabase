@@ -2,9 +2,10 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { createClient } from '@supabase/supabase-js';
 import Countdown from './Countdown.vue';
+import { answerText, type QuestionType } from '../lib/questions';
 
 type Status = 'pending' | 'accepted' | 'rejected';
-type Field = { id: string; label: string; kind: 'text' | 'longtext' | 'url'; required: boolean; steam: string | null };
+type Field = { id: string; label: string; kind: QuestionType; required: boolean; steam: string | null; options?: string[] };
 type Row = {
   id: string;
   game_name: string;
@@ -15,7 +16,7 @@ type Row = {
   short_description: string | null;
   release_date: string | null;
   dev_email: string;
-  answers: Record<string, string> | null;
+  answers: Record<string, string | string[]> | null;
   created_at: string;
 };
 
@@ -122,7 +123,8 @@ function onKey(e: KeyboardEvent) {
   }
 }
 
-const answerFor = (r: Row, f: Field) => (r.answers ?? {})[f.id]?.trim() ?? '';
+// Checkbox answers are lists: show them comma separated.
+const answerFor = (r: Row, f: Field) => answerText((r.answers ?? {})[f.id]);
 const isUrl = (v: string) => /^https?:\/\/\S+$/i.test(v);
 const submitted = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

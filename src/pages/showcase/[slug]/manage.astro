@@ -3,6 +3,8 @@ import Base from '../../../layouts/Base.astro';
 import Nav from '../../../components/Nav.astro';
 import ManageDashboard from '../../../components/ManageDashboard.vue';
 import EventImageUpload from '../../../components/EventImageUpload.vue';
+import NotificationSettings from '../../../components/NotificationSettings.vue';
+import { getNotificationSettings } from '../../../lib/notify';
 import { eventImageUrl, getFields, getOwnedEvent, getRows, isClosed, publicConfig } from '../../../lib/supabase';
 
 const { slug } = Astro.params;
@@ -11,6 +13,7 @@ if (!userId) return redirectToSignIn({ returnBackUrl: Astro.url.href });
 
 // Organiser only: the signed-in Clerk user must own this event.
 const event = await getOwnedEvent(slug!, userId);
+const notifications = event ? await getNotificationSettings(Astro, event) : null;
 if (!event) return new Response('Not found', { status: 404 });
 
 const rows = await getRows(event.id);
@@ -35,5 +38,6 @@ const rows = await getRows(event.id);
       supabaseUrl={publicConfig.supabaseUrl}
       anonKey={publicConfig.anonKey}
     />
+    {notifications && <NotificationSettings client:visible slug={slug!} {...notifications} />}
   </main>
 </Base>

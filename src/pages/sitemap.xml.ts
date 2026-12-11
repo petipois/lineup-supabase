@@ -3,10 +3,10 @@ import { admin } from '../lib/supabase';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-// The home page plus every live event page and its lineup.
+// The home page, the events directory, plus every live event page and its lineup.
 export const GET: APIRoute = async ({ url }) => {
   const { data } = await admin.from('lineup_events').select('*').neq('status', 'draft');
-  const urls: { loc: string; lastmod?: string }[] = [{ loc: `${url.origin}/` }];
+  const urls: { loc: string; lastmod?: string }[] = [{ loc: `${url.origin}/` }, { loc: `${url.origin}/directory` }];
   for (const e of data ?? []) {
     const lastmod = e.updated_at ?? e.created_at ?? undefined;
     urls.push({ loc: `${url.origin}/showcase/${e.slug}`, lastmod });

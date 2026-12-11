@@ -1,0 +1,115 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import { getDirectoryEvents } from '../lib/supabase';
+
+export const prerender = false;
+
+// Public: every live event organisers have created. Only submission counts are shown,
+// never which games entered (that stays private until each event's lineup reveal).
+const events = await getDirectoryEvents();
+const openCount = events.filter((e) => !e.closed).length;
+
+const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+const dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+function whenText(e: { closed: boolean; closes_at: string | null }) {
+  if (e.closed) return e.closes_at ? `Closed ${dateFmt.format(new Date(e.closes_at))}` : 'Submissions closed';
+  if (!e.closes_at) return 'No closing date';
+  const ms = new Date(e.closes_at).getTime() - Date.now();
+  const days = Math.round(ms / 86_400_000);
+  if (days <= 0) return `Closes ${rtf.format(Math.max(1, Math.round(ms / 3_600_000)), 'hour')}`;
+  return `Closes ${rtf.format(days, 'day')}`;
+}
+const gamesText = (n: number) => (n === 1 ? '1 game submitted' : `${n} games submitted`);
+---
+<Base
+  title="Steam festivals and showcases taking submissions · Lineup"
+  description="Every Steam festival and showcase running on Lineup. Find one that is open and submit your game with just its Steam app ID."
+  jsonLd={{
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Events on Lineup',
+    url: new URL('/directory', Astro.url.origin).href,
+    isPartOf: { '@id': `${Astro.url.origin}/#website` },
+    hasPart: events.map((e) => ({ '@type': 'WebPage', name: e.title, url: new URL(`/showcase/${e.slug}`, Astro.url.origin).href })),
+  }}
+>
+  <Nav />
+
+  <main class="wrap page">
+    <div class="top">
+      <h1>Events</h1>
+      <p class="muted">
+        {events.length === 0
+          ? 'No events yet.'
+          : `${openCount} open for submissions · ${events.length} in total`}
+      </p>
+    </div>
+
+    {events.length === 0 ? (
+      <div class="card empty">
+        <h2>No events yet</h2>
+        <p class="muted">Run a Steam festival or showcase? Create the first event page.</p>
+        <a href="/new" class="btn btn-primary btn-lg">Create an event</a>
+      </div>
+    ) : (
+      <ul class="grid">
+        {events.map((e) => (
+          <li class="card event" class:list={[{ 'is-closed': e.closed }]}>
+            <a class="cover-link" href={`/showcase/${e.slug}`} aria-label={e.title}></a>
+            <div class="thumb">
+              {e.imageUrl
+                ? <img src={e.imageUrl} alt="" loading="lazy" />
+                : <div class="ph" aria-hidden="true"><span>{e.title.slice(0, 1).toUpperCase()}</span></div>}
+            </div>
+            <div class="body">
+              {e.closed
+                ? <span class="pill closed"><span class="dot"></span>Closed</span>
+                : <span class="pill open"><span class="dot"></span>Open</span>}
+              <h2>{e.title}</h2>
+              {e.description && <p class="muted desc">{e.description}</p>}
+              <p class="muted small meta">
+                {whenText(e)} · {gamesText(e.total)}{e.max_submissions ? ` of ${e.max_submissions}` : ''}
+              </p>
+              <div class="links">
+                {e.closed
+                  ? <a href={`/showcase/${e.slug}/lineup`} class="btn btn-sm btn-ghost">See the lineup</a>
+                  : <a href={`/showcase/${e.slug}`} class="btn btn-sm btn-primary">Submit a game</a>}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    )}
+  </main>
+</Base>
+
+<style>
+  .page { padding-top: 32px; padding-bottom: 72px; display: flex; flex-direction: column; gap: 24px; }
+  h1 { font-size: 36px; }
+  .top p { margin: 4px 0 0; }
+  .empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 32px; }
+  .empty h2 { font-size: 22px; }
+  .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+  .event { position: relative; padding: 0; overflow: hidden; display: flex; flex-direction: column; transition: border-color 0.18s; }
+  .event:hover { border-color: var(--amber); }
+  .event.is-closed .thumb { opacity: 0.6; }
+  /* The whole card opens the event page; the button sits above that link. */
+  .cover-link { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+  .links { position: relative; z-index: 2; margin-top: auto; padding-top: 6px; }
+  .thumb { aspect-ratio: 16 / 9; background: var(--chip); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ph { width: 100%; height: 100%; display: grid; place-items: center; background: linear-gradient(135deg, rgba(255, 181, 74, 0.18), transparent 70%); }
+  .ph span { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 56px; color: var(--amber); }
+  .body { padding: 20px 22px 22px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; flex: 1; }
+  .event h2 { font-size: 20px; }
+  .desc { margin: 0; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .small { font-size: 13px; margin: 0; }
+  .pill { font-size: 12px; padding: 3px 10px; }
+  .open { color: var(--ok); }
+  .closed { color: var(--bad); }
+  .closed .dot { background: var(--bad); }
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>

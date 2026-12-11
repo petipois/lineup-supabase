@@ -3,6 +3,7 @@
 
 /** Steam details an organiser's question can be filled from. */
 export const STEAM_FIELDS = {
+  game_name: 'Game title',
   description: 'Short description',
   about: 'About the game',
   genres: 'Genres',
@@ -23,6 +24,7 @@ export const isSteamField = (v: unknown): v is SteamField => typeof v === 'strin
 
 /** Guess which Steam detail answers a question, from its wording. Organisers can override it. */
 const GUESSES: [RegExp, SteamField][] = [
+  [/game('s)? (title|name)|(title|name) of (your|the) game|^(title|name)\??$/i, 'game_name'],
   [/trailer|video/i, 'trailer'],
   [/screenshot|image/i, 'screenshot'],
   [/steam (store |page|link|url)|store (page|link)/i, 'store_url'],
@@ -90,6 +92,7 @@ export async function fetchSteam(appId: number): Promise<SteamGame | null> {
   const price = g.is_free ? 'Free' : (g.price_overview?.final_formatted ?? '');
 
   const details: Record<SteamField, string> = {
+    game_name: g.name ?? '',
     description: stripHtml(g.short_description ?? ''),
     about: stripHtml(g.about_the_game ?? '').slice(0, 2000),
     genres: join((g.genres ?? []).map((x: { description: string }) => x.description)),

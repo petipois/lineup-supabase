@@ -1,17 +1,36 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import {
+  PUBLIC_SUPABASE_ANON_KEY,
+  PUBLIC_SUPABASE_URL,
+  PUBLIC_RECAPTCHA_SITE_KEY,
+  RECAPTCHA_SECRET_KEY,
+  SUPABASE_SERVICE_KEY,
+} from 'astro:env/server';
 import { fetchSteam, isSteamField, parseAppId, type SteamField } from './steam';
 
-const url = import.meta.env.PUBLIC_SUPABASE_URL;
-const anonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
+// Read from the server's environment when a request runs (astro:env), not baked in at build time.
 
 /* ───────────── clients ───────────── */
 
+let adminClient: SupabaseClient | undefined;
+/** Created on first use, so a page that never touches the database can't fail because of it. */
+function getAdmin() {
+  adminClient ??= createClient(PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_KEY, { auth: { persistSession: false } });
+  return adminClient;
+}
+
 /** Service-role client. Server only. Bypasses RLS, so always check ownership in code first. */
-export const admin = createClient(url, import.meta.env.SUPABASE_SERVICE_KEY, {
-  auth: { persistSession: false },
+export const admin = new Proxy({} as SupabaseClient, {
+  get(_, prop) {
+    const client = getAdmin();
+    const value = Reflect.get(client, prop, client);
+    return typeof value === 'function' ? value.bind(client) : value;
+  },
 });
 
-export const publicConfig = { supabaseUrl: url, anonKey };
+/** Safe to send to the browser: the anon key only allows what row level security allows. */
+export const publicConfig = { supabaseUrl: PUBLIC_SUPABASE_URL, anonKey: PUBLIC_SUPABASE_ANON_KEY };
+export const recaptchaSiteKey = PUBLIC_RECAPTCHA_SITE_KEY;
 
 /* ───────────── types ───────────── */
 
@@ -103,7 +122,7 @@ export type SubmitResult = { ok: true } | { ok: false; status: number; error: st
 
 /** Checks a reCAPTCHA v2 token with Google. Without a secret key, only local dev is let through. */
 export async function verifyCaptcha(token: string, ip?: string): Promise<boolean> {
-  const secret = import.meta.env.RECAPTCHA_SECRET_KEY;
+  const secret = RECAPTCHA_SECRET_KEY;
   if (!secret) {
     if (import.meta.env.DEV) {
       console.warn('[captcha] RECAPTCHA_SECRET_KEY is not set: skipping the check in dev.');

@@ -26,6 +26,10 @@ export default defineConfig({
       RECAPTCHA_SECRET_KEY: envField.string({ ...runtime, optional: true }),
       // Google Analytics 4 measurement ID (G-XXXXXXX). Analytics is off when unset.
       PUBLIC_GA_MEASUREMENT_ID: envField.string({ ...runtime, optional: true }),
+      // Resend (https://resend.com) sends the submission emails. Emails are skipped when unset.
+      RESEND_API_KEY: envField.string({ ...runtime, optional: true }),
+      // Sender, e.g. "Lineup <submissions@lineup.ludumlanding.com>" (the default). Its domain must be verified in Resend.
+      EMAIL_FROM: envField.string({ ...runtime, optional: true }),
     },
   },
 });

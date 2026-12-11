@@ -273,7 +273,13 @@ export async function getRows(eventId: string) {
   }));
 }
 
-export type SubmitResult = { ok: true } | { ok: false; status: number; error: string };
+export type SubmittedGame = {
+  event: { id: string; slug: string; title: string; owner_id: string | null; notify_every?: number | null; notify_email?: string | null };
+  game_name: string;
+  header_image: string | null;
+  email: string;
+};
+export type SubmitResult = ({ ok: true } & SubmittedGame) | { ok: false; status: number; error: string };
 
 /** Checks a reCAPTCHA v2 token with Google. Without a secret key, only local dev is let through. */
 export async function verifyCaptcha(token: string, ip?: string): Promise<boolean> {
@@ -352,21 +358,38 @@ export async function submitGame(input: {
     if (error.code === 'P0001') return fail(403, error.message);
     return fail(500, 'Could not save your submission.');
   }
-  return { ok: true };
+  return { ok: true, event, game_name: gameColumns.game_name, header_image: gameColumns.header_image ?? null, email };
 }
+
+export type DecidedSubmission = {
+  id: string;
+  game_name: string;
+  header_image: string | null;
+  dev_email: string;
+  /** The status before this change. */
+  previous: 'pending' | 'accepted' | 'rejected';
+  event: { slug: string; title: string };
+};
 
 /** Organiser only: set a decision. The signed-in user must own the submission's event. */
 export async function setStatus(userId: string | null | undefined, id: string, status: 'pending' | 'accepted' | 'rejected') {
   if (!userId) return null;
   const { data: sub } = await admin
     .from('lineup_submissions')
-    .select('id, game_name, lineup_events!inner(owner_id)')
+    .select('id, game_name, header_image, dev_email, status, lineup_events!inner(owner_id, slug, title)')
     .eq('id', id)
     .maybeSingle();
-  const ev = sub?.lineup_events as unknown as { owner_id: string | null } | undefined;
+  const ev = sub?.lineup_events as unknown as { owner_id: string | null; slug: string; title: string } | undefined;
   if (!sub || !ev || !isOwner(ev, userId)) return null;
 
   const { error } = await admin.from('lineup_submissions').update({ status }).eq('id', id);
   if (error) return null;
-  return sub as { id: string; game_name: string };
+  return {
+    id: sub.id,
+    game_name: sub.game_name,
+    header_image: sub.header_image ?? null,
+    dev_email: sub.dev_email,
+    previous: sub.status,
+    event: { slug: ev.slug, title: ev.title },
+  } as DecidedSubmission;
 }

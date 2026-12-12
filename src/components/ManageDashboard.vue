@@ -5,6 +5,7 @@ import Countdown from './Countdown.vue';
 import CsvTools from './CsvTools.vue';
 import EventSchedule from './EventSchedule.vue';
 import { answerText, type QuestionType } from '../lib/questions';
+import { FREE_PLAN_CSV_IMPORT } from '../lib/plans';
 import type { SteamMedia } from '../lib/steam';
 
 type Status = 'pending' | 'accepted' | 'rejected';
@@ -35,7 +36,14 @@ const props = defineProps<{
   anonKey: string;
   /** True right after the event is created: show the onboarding step with the CSV import. */
   welcome?: boolean;
+  /** Most submissions this event takes: its own max, never above the free plan's 500. */
+  cap: number;
+  /** True when the cap is the free plan's, not a lower max the organiser set. */
+  freeCap: boolean;
 }>();
+
+const used = computed(() => Math.min(100, (rows.value.length / props.cap) * 100));
+const full = computed(() => rows.value.length >= props.cap);
 
 /* ───── onboarding after creating the event ───── */
 
@@ -196,12 +204,18 @@ const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
         <h2 id="welcome-title">{{ didImport ? 'Games imported' : 'Your event is live' }}</h2>
         <p class="muted">
           <template v-if="didImport">They're on your board below. You can import another file, or carry on.</template>
-          <template v-else>Already collected some games somewhere else? Bring them in from a CSV now. This is the only place the CSV import is offered, so do it before you continue.</template>
+          <template v-else-if="FREE_PLAN_CSV_IMPORT">Already collected some games somewhere else? Bring them in from a CSV now. This is the only place the CSV import is offered, so do it before you continue.</template>
+          <template v-else>Share your event link with developers and their games appear here. Collected games somewhere else? Importing them from a CSV comes with the paid plan.</template>
         </p>
       </div>
-      <div class="welcome-actions">
+      <div v-if="FREE_PLAN_CSV_IMPORT" class="welcome-actions">
         <button class="btn btn-sm btn-primary" type="button" @click="csvTools?.openImport()">{{ didImport ? 'Import another file' : 'Import from CSV' }}</button>
         <button class="btn btn-sm btn-ghost" type="button" @click="showWelcome = false">{{ didImport ? 'Done' : 'Skip' }}</button>
+      </div>
+      <div v-else class="welcome-actions">
+        <button class="btn btn-sm btn-primary" type="button" @click="copyLink">{{ copied ? 'Copied' : 'Copy event link' }}</button>
+        <a class="btn btn-sm btn-ghost" href="/waitlist">Join the waitlist</a>
+        <button class="btn btn-sm btn-ghost" type="button" @click="showWelcome = false">Got it</button>
       </div>
     </section>
 
@@ -211,6 +225,21 @@ const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
       <div class="card stat"><div class="n ok">{{ count('accepted') }}</div><div class="muted">Accepted</div></div>
       <div class="card stat"><div class="n bad">{{ count('rejected') }}</div><div class="muted">Rejected</div></div>
     </div>
+
+    <section class="card limit" :class="{ full, near: !full && used >= 80 }" aria-labelledby="limit-title">
+      <div class="limit-head">
+        <h2 id="limit-title">{{ rows.length }} of {{ cap }} submissions</h2>
+        <span class="muted small">{{ freeCap ? 'Free plan limit' : 'Your limit' }}</span>
+      </div>
+      <div class="bar" role="progressbar" :aria-valuenow="rows.length" aria-valuemin="0" :aria-valuemax="cap" aria-labelledby="limit-title">
+        <span :style="{ width: used + '%' }"></span>
+      </div>
+      <p v-if="full" class="muted small">
+        Your event is full. Developers now see a message instead of the form.
+        <template v-if="freeCap">Need more? <a href="/waitlist">Join the waitlist</a> for the paid plan.</template>
+      </p>
+      <p v-else-if="used >= 80" class="muted small">{{ cap - rows.length }} spots left. The form closes itself when it's full.</p>
+    </section>
 
     <div class="toolbar">
       <div class="tabs" role="tablist">
@@ -348,6 +377,16 @@ code { background: var(--surface); border: 1px solid var(--line); border-radius:
 .n { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.1; }
 .n.ok { color: var(--ok); }
 .n.bad { color: var(--bad); }
+
+.limit { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; }
+.limit-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.limit h2 { font-size: 18px; margin: 0; }
+.limit p { margin: 0; }
+.limit a { color: var(--amber); }
+.limit .bar { height: 8px; border-radius: 999px; background: var(--chip); overflow: hidden; }
+.limit .bar span { display: block; height: 100%; background: var(--ok); border-radius: inherit; transition: width 0.4s ease; }
+.limit.near .bar span { background: var(--amber); }
+.limit.full .bar span { background: var(--bad); }
 
 .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; }

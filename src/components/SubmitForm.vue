@@ -14,7 +14,8 @@ type Game = {
   developers: string;
   details: Record<SteamField, string>;
 };
-const props = defineProps<{ slug: string; fields: Field[]; recaptchaSiteKey?: string; opensAt?: string | null }>();
+// preview: the organiser viewing their own event sees the real form, but it won't send (the submit route refuses them too).
+const props = defineProps<{ slug: string; fields: Field[]; recaptchaSiteKey?: string; opensAt?: string | null; preview?: boolean }>();
 
 // Before an optional opening date the form can be filled in but the submit button is hidden.
 // The server refuses early entries too; this only checks the browser's clock so the button appears on time.
@@ -172,6 +173,7 @@ async function submit() {
   const unticked = props.fields.find((f) => f.kind === 'checkboxes' && f.required && !answers.value[f.id]?.length);
   if (unticked) return (error.value = `Tick at least one option for "${unticked.label}".`);
   if (needsCaptcha.value && !captcha.value) return (error.value = 'Please tick "I\'m not a robot".');
+  if (props.preview) return (error.value = "This is a preview: you run this event, so you can't submit to it. Developers who open this page can.");
   submitting.value = true;
   try {
     const res = await fetch('/api/submit', {
@@ -208,6 +210,7 @@ async function submit() {
 
     <form v-else ref="formEl" class="form" @submit.prevent="next">
       <Steps :steps="STEPS" :current="step" @go="go" />
+      <p v-if="preview" class="preview-banner">Preview: this is the form developers see. Try it out, but it won't send while you're signed in as the organiser.</p>
       <!-- Said up front, so nobody fills in the whole form before finding out it can't be sent yet. -->
       <p v-if="notOpen" class="opens-banner" data-allow-mismatch="text">Submissions open on {{ opensText }}. Come back then to send your game.</p>
 
@@ -348,6 +351,7 @@ h3 { font-size: 17px; margin: 0; }
 .link { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--muted); text-decoration: underline; cursor: pointer; }
 .nav { display: flex; gap: 10px; flex-wrap: wrap; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
+.preview-banner { margin: 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 14px; }
 .opens-banner { margin: 0; padding: 12px 14px; border: 1px solid var(--amber); border-radius: 10px; color: var(--amber); font-weight: 600; font-size: 14px; }
 .opens-note { margin: 0; align-self: center; font-weight: 600; color: var(--amber); }
 </style>

@@ -72,10 +72,13 @@ const upcoming = !closed && notOpenYet(event);
         )
         : isOwner
           ? (
-            // The organiser can't enter their own event (the submit route refuses it too).
-            <div class="card stack closed-card">
-              <h2>This is your event</h2>
-              <p class="muted">You're signed in as the organiser, so you can't submit a game here. Share this page with developers, and review what comes in on your <a href={`/showcase/${slug}/manage`}>manage page</a>.</p>
+            // The organiser can't enter their own event (the submit route refuses it too), so they get the form as a preview.
+            <div class="stack owner-preview">
+              <div class="card stack closed-card">
+                <h2>This is your event</h2>
+                <p class="muted">Share this page with developers, and review what comes in on your <a href={`/showcase/${slug}/manage`}>manage page</a>. Below is the form they'll fill in.</p>
+              </div>
+              <SubmitForm client:load preview slug={slug!} fields={fields ?? []} opensAt={event.opens_at ?? null} recaptchaSiteKey={recaptchaSiteKey} />
             </div>
           )
           : full
@@ -121,6 +124,7 @@ const upcoming = !closed && notOpenYet(event);
   .small { font-size: 14px; }
   .note a, .closed-card a { color: var(--amber); }
   .closed-card { gap: 10px; }
+  .owner-preview { gap: 16px; }
   .closed-card h2 { font-size: 22px; }
   @media (max-width: 900px) { .right { position: static; } }
   @media (max-width: 640px) {

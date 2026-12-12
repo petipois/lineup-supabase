@@ -51,7 +51,10 @@ const links = (context: APIContext, slug: string) => {
 export async function notifyOnSubmit(context: APIContext, s: SubmittedGame) {
   const { site, eventUrl, manageUrl } = links(context, s.event.slug);
   const jobs: Promise<unknown>[] = [
-    sendEmail(submissionReceivedEmail(s.email, { game: s.game_name, event: s.event.title, image: s.header_image, site, eventUrl })),
+    sendEmail({
+      ...submissionReceivedEmail(s.email, { game: s.game_name, event: s.event.title, image: s.header_image, site, eventUrl }),
+      idempotencyKey: `submitted/${s.id}`,
+    }),
   ];
 
   const every = notifyEvery(s.event);
@@ -65,7 +68,11 @@ export async function notifyOnSubmit(context: APIContext, s: SubmittedGame) {
         if (!total || total % every !== 0) return;
         const to = await organiserEmail(context, s.event);
         if (!to) return console.warn('[notify] no organiser email for event', s.event.id);
-        await sendEmail(organiserDigestEmail(to, { event: s.event.title, total, pending: pending ?? 0, site, manageUrl }));
+        await sendEmail({
+          ...organiserDigestEmail(to, { event: s.event.title, total, pending: pending ?? 0, site, manageUrl }),
+          // One update per milestone (10, 20, 30…), even if two submissions arrive at once.
+          idempotencyKey: `digest/${s.event.id}/${total}`,
+        });
       })().catch((err) => console.error('[notify] organiser update failed', err)),
     );
   }
@@ -75,10 +82,12 @@ export async function notifyOnSubmit(context: APIContext, s: SubmittedGame) {
 
 /** After the organiser approves or rejects: tell the developer. Only when the decision changes. */
 export async function notifyDecision(context: APIContext, sub: DecidedSubmission, status: 'pending' | 'accepted' | 'rejected') {
-  if (status === 'pending' || status === sub.previous) return;
+  if (status === 'pending' || !sub.changed || status === sub.previous) return;
   const { site, eventUrl } = links(context, sub.event.slug);
   const info = { game: sub.game_name, event: sub.event.title, image: sub.header_image, site, eventUrl };
-  await sendEmail(status === 'accepted' ? acceptedEmail(sub.dev_email, info) : rejectedEmail(sub.dev_email, info));
+  const email = status === 'accepted' ? acceptedEmail(sub.dev_email, info) : rejectedEmail(sub.dev_email, info);
+  // At most one approval and one rejection email per game a day, however often the button is pressed.
+  await sendEmail({ ...email, idempotencyKey: `decision/${sub.id}/${status}` });
 }
 
 /* ───────────── organiser settings ───────────── */

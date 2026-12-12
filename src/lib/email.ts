@@ -6,8 +6,19 @@ import { EMAIL_FROM, RESEND_API_KEY } from 'astro:env/server';
    that triggered it. */
 
 export const DEFAULT_FROM = 'Lineup <submissions@lineup.ludumlanding.com>';
+export const FEEDBACK_FROM = 'Lineup feedback <feedback@lineup.ludumlanding.com>';
 
-export type Email = { to: string; subject: string; html: string; text: string };
+export type Email = {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  /** Overrides the sender, e.g. the feedback address for waitlist alerts. */
+  from?: string;
+  replyTo?: string;
+  /** Resend sends at most one email per key in 24 hours, so a repeated request can't email twice. */
+  idempotencyKey?: string;
+};
 
 export type SendResult = { ok: true; id: string | null } | { ok: false; error: string };
 
@@ -19,8 +30,19 @@ export async function sendEmail(email: Email): Promise<SendResult> {
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { authorization: `Bearer ${RESEND_API_KEY}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: EMAIL_FROM || DEFAULT_FROM, to: [email.to], subject: email.subject, html: email.html, text: email.text }),
+      headers: {
+        authorization: `Bearer ${RESEND_API_KEY}`,
+        'content-type': 'application/json',
+        ...(email.idempotencyKey ? { 'idempotency-key': email.idempotencyKey } : {}),
+      },
+      body: JSON.stringify({
+        from: email.from || EMAIL_FROM || DEFAULT_FROM,
+        to: [email.to],
+        subject: email.subject,
+        html: email.html,
+        text: email.text,
+        ...(email.replyTo ? { reply_to: email.replyTo } : {}),
+      }),
     });
     const json = (await res.json().catch(() => null)) as { id?: string; message?: string } | null;
     if (!res.ok) {
@@ -65,7 +87,7 @@ function layout(o: {
   const t = TONES[o.tone];
   const logo = `${o.site}/icon-192.png`;
   const p = o.paragraphs
-    .map((html) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#f4f1ea">${html}</p>`)
+    .map((html) => html.startsWith('<table') ? `<div style="margin:0 0 16px">${html}</div>` : `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#f4f1ea">${html}</p>`)
     .join('');
   const image = o.image
     ? `<tr><td style="padding:0 32px 24px"><img src="${esc(o.image)}" width="536" alt="" style="display:block;width:100%;max-width:536px;height:auto;border-radius:10px;border:1px solid #2a2f3a"></td></tr>`
@@ -198,5 +220,45 @@ export function organiserDigestEmail(to: string, d: { event: string; total: numb
       footer: `You can change how often you get these emails under Notifications on your event's manage page.`,
     }),
     text: `${games(d.pending)} waiting for review\n\n${d.event} now has ${d.total} submissions, and ${d.pending} pending your decision.\nLog in to Lineup to review them: ${d.manageUrl}\n\nChange how often you get these emails under Notifications on your event's manage page.`,
+  };
+}
+
+const BILLING_LABELS: Record<string, string> = { per_event: 'Per event', yearly: 'Yearly', either: 'Either' };
+
+/** To the Lineup team when an organiser joins (or updates) the waitlist. Replies go to the organiser. */
+export function waitlistEmail(
+  to: string,
+  w: { email: string; events_per_year: string; price_per_event: string; billing: string; notes: string | null; current_events: number; updated: boolean; site: string },
+): Email {
+  const rows: [string, string][] = [
+    ['Email', w.email],
+    ['Events per year', w.events_per_year],
+    ['Would pay per event', w.price_per_event === '0' ? 'Nothing' : `$${w.price_per_event}`],
+    ['Billing', BILLING_LABELS[w.billing] ?? w.billing],
+    ['Events on Lineup now', String(w.current_events)],
+    ['Notes', w.notes || 'None'],
+  ];
+  const table = rows
+    .map(
+      ([k, v]) =>
+        `<tr><td style="padding:8px 14px 8px 0;font-size:14px;color:#a9afbc;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:8px 0;font-size:15px;color:#f4f1ea;white-space:pre-wrap">${esc(v)}</td></tr>`,
+    )
+    .join('');
+  const headline = w.updated ? 'An organiser updated their waitlist answers' : 'Someone joined the waitlist';
+  return {
+    to,
+    from: FEEDBACK_FROM,
+    replyTo: w.email,
+    subject: `${w.updated ? 'Waitlist updated' : 'New waitlist signup'}: ${w.email}`,
+    html: layout({
+      site: w.site,
+      preheader: `${w.email} wants more events.`,
+      eyebrow: 'Waitlist',
+      headline: esc(headline),
+      tone: 'amber',
+      paragraphs: [`<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%">${table}</table>`, `Reply to this email to write to them directly.`],
+      footer: 'Sent by Lineup when an organiser fills out the waitlist.',
+    }),
+    text: `${headline}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nReply to this email to write to them directly.`,
   };
 }

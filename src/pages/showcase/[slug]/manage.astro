@@ -5,7 +5,7 @@ import ManageDashboard from '../../../components/ManageDashboard.vue';
 import EventImageUpload from '../../../components/EventImageUpload.vue';
 import NotificationSettings from '../../../components/NotificationSettings.vue';
 import { getNotificationSettings } from '../../../lib/notify';
-import { FREE_PLAN_EMAILS } from '../../../lib/plans';
+import { FREE_MAX_SUBMISSIONS, FREE_PLAN_EMAILS, submissionCap } from '../../../lib/plans';
 import { eventImageUrl, getFields, getOwnedEvent, getRows, isClosed, publicConfig } from '../../../lib/supabase';
 
 const { slug } = Astro.params;
@@ -41,6 +41,8 @@ const welcome = Astro.url.searchParams.get('welcome') === '1';
       welcome={welcome}
       supabaseUrl={publicConfig.supabaseUrl}
       anonKey={publicConfig.anonKey}
+      cap={submissionCap(event.max_submissions)}
+      freeCap={submissionCap(event.max_submissions) === FREE_MAX_SUBMISSIONS}
     />
     {notifications && <NotificationSettings client:visible slug={slug!} {...notifications} />}
     {!FREE_PLAN_EMAILS && (

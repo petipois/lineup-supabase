@@ -17,7 +17,7 @@ const features = [
   { title: 'Email updates, on the paid plan', body: 'Coming with the paid plan: developers get a confirmation and your decision, and you get a progress update every few submissions.' },
   { title: 'The lineup reveal', body: 'When submissions close, reveal your accepted games one by one on an animated poster.' },
   { title: 'A cover image', body: 'Add your festival artwork so your event page looks like yours, and shares well.' },
-  { title: 'CSV export and import', body: 'Download every entry as a spreadsheet. Collected games elsewhere? Import them right after you create your event.' },
+  { title: 'CSV export', body: 'Download every entry as a spreadsheet, with each answer in its own column. Importing games from a CSV comes with the paid plan.' },
 ];
 
 // Five pain points each side fixes, listed on the split pricing card.
@@ -40,6 +40,7 @@ const paidFeatures = [
   'Run more than one event',
   'More than 500 submissions per event',
   'Email updates for you and developers',
+  'Import games from a CSV',
   'Invite co-organisers to your board',
   'Priority support',
 ];
@@ -64,7 +65,7 @@ const faqs = [
   },
   {
     q: 'Can I export submissions to a spreadsheet?',
-    a: 'Yes. From your event\'s manage page, export every submission as a CSV, with the contact email, decision and each answer in its own column. If you already collected games somewhere else, you can import them from a CSV right after creating your event. Lineup shows what will change before anything is saved.',
+    a: 'Yes. From your event\'s manage page, export every submission as a CSV, with the contact email, decision and each answer in its own column. Importing games you collected somewhere else from a CSV is coming with the paid plan.',
   },
   {
     q: 'Do developers need an account?',
@@ -102,7 +103,7 @@ const pageSchema = [
       'Live countdown to the closing date',
       'Close submissions early, extend the deadline or reopen',
       'Event cover image',
-      'CSV export and CSV import',
+      'CSV export',
       'Animated lineup reveal when submissions close',
       'Public directory of live events',
       'reCAPTCHA spam protection',
@@ -283,7 +284,7 @@ const pageSchema = [
           <span class="tag">COMING SOON</span>
           <div class="price"><span class="amount paid">Paid plan</span></div>
           <p class="muted">For organisers who run more than one event, expect more than 500 games or want email updates. Join the waitlist and tell us what it's worth to you.</p>
-          <a href="/waitlist" class="btn btn-ghost">Join the waitlist</a>
+          <a href="/waitlist" class="btn btn-light">Join the waitlist</a>
         </div>
         <div class="side">
           <h3>Everything free, plus</h3>
@@ -617,6 +618,7 @@ const pageSchema = [
   .included li { align-items: center; gap: 10px; }
   .included svg { width: 16px; height: 16px; flex: none; color: var(--ok); }
   .paid-card { border-color: var(--line); }
+  .btn-light { background: var(--text); color: var(--bg); }
   .amount.paid { font-size: 44px; }
 
   .faq { padding-top: 88px; padding-bottom: 88px; gap: 32px; }

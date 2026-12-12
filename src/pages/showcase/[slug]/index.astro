@@ -4,6 +4,7 @@ import Nav from '../../../components/Nav.astro';
 import SubmitForm from '../../../components/SubmitForm.vue';
 import SubmissionCount from '../../../components/SubmissionCount.vue';
 import Countdown from '../../../components/Countdown.vue';
+import { submissionCap } from '../../../lib/plans';
 import { countSubmissions, eventImageUrl, getLiveEvent, getFields, isOwner as checkOwner, isClosed, recaptchaSiteKey } from '../../../lib/supabase';
 
 const { slug } = Astro.params;
@@ -13,6 +14,8 @@ if (!event) return new Response('Event not found', { status: 404 });
 const fields = getFields(event);
 // Only the number of submissions is public here. Which games entered stays private until the lineup reveal.
 const count = await countSubmissions(event.id);
+// Full events show a message instead of the form (the submit route refuses them too).
+const full = count >= submissionCap(event.max_submissions);
 const imageUrl = eventImageUrl(event);
 
 const isOwner = checkOwner(event, Astro.locals.auth().userId);
@@ -71,7 +74,14 @@ const closed = isClosed(event);
               <p class="muted">You're signed in as the organiser, so you can't submit a game here. Share this page with developers, and review what comes in on your <a href={`/showcase/${slug}/manage`}>manage page</a>.</p>
             </div>
           )
-          : <SubmitForm client:load slug={slug!} fields={fields ?? []} recaptchaSiteKey={recaptchaSiteKey} />}
+          : full
+            ? (
+              <div class="card stack closed-card">
+                <h2>This event is full</h2>
+                <p class="muted">It has reached its limit of {submissionCap(event.max_submissions)} games, so it isn't taking more. The lineup is revealed on <a href={`/showcase/${slug}/lineup`}>the lineup page</a> once submissions close.</p>
+              </div>
+            )
+            : <SubmitForm client:load slug={slug!} fields={fields ?? []} recaptchaSiteKey={recaptchaSiteKey} />}
     </div>
     <aside class="right stack">
       <SubmissionCount client:load slug={slug!} initial={count} max={event.max_submissions ?? null} live={!closed} />

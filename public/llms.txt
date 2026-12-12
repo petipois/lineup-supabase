@@ -9,8 +9,8 @@
 - The dashboard shows submitted games as Steam capsules; click one to see every answer and accept or reject it.
 - Each event page shows a live countdown to the closing date. Organisers can close submissions early, extend the deadline or reopen from the dashboard.
 - Organisers can add a cover image so the event page carries their festival artwork.
-- Export every submission as a CSV. Games collected elsewhere can be imported from a CSV right after an event is created.
-- Paid plan (coming soon, waitlist open): more than one event, more than 500 submissions per event, and email updates for organisers and developers. The free plan has 1 event with up to 500 submissions and sends no emails.
+- Export every submission as a CSV. Importing games from a CSV is a paid plan feature (coming soon).
+- Paid plan (coming soon, waitlist open): more than one event, more than 500 submissions per event, CSV import, and email updates for organisers and developers. The free plan has 1 event with up to 500 submissions and sends no emails.
 - When submissions close, the accepted games are revealed one by one on an animated lineup poster.
 - Each organiser can run one event for now. Multiple events are planned; organisers can join a waitlist when they try to create a second one.
 

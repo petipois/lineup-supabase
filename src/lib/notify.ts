@@ -8,7 +8,6 @@ import {
   rejectedEmail,
   sendEmail,
   submissionReceivedEmail,
-  type Email,
   type SendResult,
 } from './email';
 
@@ -146,13 +145,12 @@ export async function sendTestEmails(context: APIContext, userId: string | null 
     admin.from('lineup_submissions').select('id', { count: 'exact', head: true }).eq('event_id', event.id).eq('status', 'pending'),
   ]);
 
-  const tag = (e: Email) => ({ ...e, subject: `[Test] ${e.subject}` });
   const emails = [
     submissionReceivedEmail(address, info),
     organiserDigestEmail(address, { event: event.title, total: total || notifyEvery(event) || 10, pending: pending ?? 0, site, manageUrl }),
     acceptedEmail(address, info),
     rejectedEmail(address, info),
-  ].map(tag);
+  ];
 
   const results: SendResult[] = [];
   // One at a time: Resend's default limit is a few requests per second.

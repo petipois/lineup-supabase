@@ -4,6 +4,7 @@ import Nav from '../../../components/Nav.astro';
 import ManageDashboard from '../../../components/ManageDashboard.vue';
 import EventImageUpload from '../../../components/EventImageUpload.vue';
 import NotificationSettings from '../../../components/NotificationSettings.vue';
+import EmailTemplates from '../../../components/EmailTemplates.vue';
 import { getNotificationSettings } from '../../../lib/notify';
 import { FREE_MAX_SUBMISSIONS, FREE_PLAN_EMAILS, submissionCap } from '../../../lib/plans';
 import { eventImageUrl, getFields, getOwnedEvent, getRows, isClosed, publicConfig } from '../../../lib/supabase';
@@ -45,6 +46,7 @@ const welcome = Astro.url.searchParams.get('welcome') === '1';
       freeCap={submissionCap(event.max_submissions) === FREE_MAX_SUBMISSIONS}
     />
     {notifications && <NotificationSettings client:visible slug={slug!} {...notifications} />}
+    {!FREE_PLAN_EMAILS && <EmailTemplates client:visible eventId={event.id} />}
     {!FREE_PLAN_EMAILS && (
       <section class="card paid-emails" aria-labelledby="paid-emails-title">
         <div>

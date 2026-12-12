@@ -6,7 +6,7 @@ import CsvTools from './CsvTools.vue';
 import EventSchedule from './EventSchedule.vue';
 import { answerText, type QuestionType } from '../lib/questions';
 import { FREE_PLAN_CSV_IMPORT, FREE_PLAN_EMAILS } from '../lib/plans';
-import { approvalMailto, rejectionMailto } from '../lib/devMail';
+import { devMailto } from '../lib/devMail';
 import type { SteamMedia } from '../lib/steam';
 
 type Status = 'pending' | 'accepted' | 'rejected';
@@ -106,9 +106,10 @@ async function decide(r: Row, status: Status) {
 const mailMode = !FREE_PLAN_EMAILS;
 function decideAndEmail(r: Row, status: 'accepted' | 'rejected') {
   if (mailMode) {
-    const info = { to: r.dev_email, game: r.game_name, event: props.title, eventUrl: publicUrl.value };
+    const info = { to: r.dev_email, game: r.game_name, event: props.title, developer: r.developers || 'there', eventUrl: publicUrl.value };
     // Open the mail app first, while the click still counts as the user's action.
-    location.href = status === 'accepted' ? approvalMailto(info) : rejectionMailto(info);
+    // The wording comes from Email templates on this page (saved in this browser), else the defaults.
+    location.href = devMailto(props.eventId, status === 'accepted' ? 'approve' : 'reject', info);
   }
   decide(r, status);
 }

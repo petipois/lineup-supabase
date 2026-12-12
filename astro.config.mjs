@@ -30,6 +30,8 @@ export default defineConfig({
       RESEND_API_KEY: envField.string({ ...runtime, optional: true }),
       // Sender, e.g. "Lineup <submissions@lineup.ludumlanding.com>" (the default). Its domain must be verified in Resend.
       EMAIL_FROM: envField.string({ ...runtime, optional: true }),
+      // Who hears when an organiser fills out the waitlist (sent from feedback@lineup.ludumlanding.com). Off when unset.
+      WAITLIST_NOTIFY_EMAIL: envField.string({ ...runtime, optional: true }),
     },
   },
 });

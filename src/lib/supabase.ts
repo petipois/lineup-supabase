@@ -155,12 +155,17 @@ export async function joinWaitlist(
     current_events: await countOwnedEvents(userId),
   };
   if (!row.events_per_year || !row.price_per_event || !row.billing) return { ok: false as const, error: 'Please answer each question.' };
+  const existing = await getWaitlistEntry(userId);
   const { error } = await admin.from('lineup_waitlist').upsert(row, { onConflict: 'user_id' });
   if (error) {
     console.error('[waitlist] save failed', error);
     return { ok: false as const, error: 'Could not save your answers. Please try again.' };
   }
-  return { ok: true as const };
+  return {
+    ok: true as const,
+    entry: row,
+    updated: !!existing,
+  };
 }
 
 /** The organiser's waitlist entry, if they have joined. */
@@ -274,6 +279,7 @@ export async function getRows(eventId: string) {
 }
 
 export type SubmittedGame = {
+  id: string;
   event: { id: string; slug: string; title: string; owner_id: string | null; notify_every?: number | null; notify_email?: string | null };
   game_name: string;
   header_image: string | null;
@@ -381,9 +387,11 @@ export async function submitGame(input: {
     if (v) answers[q.id] = v;
   }
 
-  const { error } = await admin
+  const { data: inserted, error } = await admin
     .from('lineup_submissions')
-    .insert({ event_id: event.id, ...gameColumns, dev_email: email, answers });
+    .insert({ event_id: event.id, ...gameColumns, dev_email: email, answers })
+    .select('id')
+    .single();
 
   if (error) {
     if (error.code === '23505') return fail(409, 'This game has already been submitted.');
@@ -391,7 +399,7 @@ export async function submitGame(input: {
     if (error.code === 'P0001') return fail(403, error.message);
     return fail(500, 'Could not save your submission.');
   }
-  return { ok: true, event, game_name: gameColumns.game_name, header_image: gameColumns.header_image ?? null, email };
+  return { ok: true, id: inserted.id, event, game_name: gameColumns.game_name, header_image: gameColumns.header_image ?? null, email };
 }
 
 export type DecidedSubmission = {
@@ -401,6 +409,8 @@ export type DecidedSubmission = {
   dev_email: string;
   /** The status before this change. */
   previous: 'pending' | 'accepted' | 'rejected';
+  /** False when the submission already had the new status, so nothing changed. */
+  changed: boolean;
   event: { slug: string; title: string };
 };
 
@@ -415,9 +425,17 @@ export async function setStatus(userId: string | null | undefined, id: string, s
   const ev = sub?.lineup_events as unknown as { owner_id: string | null; slug: string; title: string } | undefined;
   if (!sub || !ev || !isOwner(ev, userId)) return null;
 
-  const { error } = await admin.from('lineup_submissions').update({ status }).eq('id', id);
+  // Only changes a row whose status differs, so two requests at once can't both count as the change
+  // (and both email the developer). `changed` is false when it already had this status.
+  const { data: updated, error } = await admin
+    .from('lineup_submissions')
+    .update({ status })
+    .eq('id', id)
+    .neq('status', status)
+    .select('id');
   if (error) return null;
   return {
+    changed: (updated?.length ?? 0) > 0,
     id: sub.id,
     game_name: sub.game_name,
     header_image: sub.header_image ?? null,

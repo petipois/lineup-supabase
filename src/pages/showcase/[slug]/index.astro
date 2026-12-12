@@ -63,7 +63,15 @@ const closed = isClosed(event);
             <p class="muted">This event is no longer taking games. See who made it on <a href={`/showcase/${slug}/lineup`}>the lineup</a>.</p>
           </div>
         )
-        : <SubmitForm client:load slug={slug!} fields={fields ?? []} recaptchaSiteKey={recaptchaSiteKey} />}
+        : isOwner
+          ? (
+            // The organiser can't enter their own event (the submit route refuses it too).
+            <div class="card stack closed-card">
+              <h2>This is your event</h2>
+              <p class="muted">You're signed in as the organiser, so you can't submit a game here. Share this page with developers, and review what comes in on your <a href={`/showcase/${slug}/manage`}>manage page</a>.</p>
+            </div>
+          )
+          : <SubmitForm client:load slug={slug!} fields={fields ?? []} recaptchaSiteKey={recaptchaSiteKey} />}
     </div>
     <aside class="right stack">
       <SubmissionCount client:load slug={slug!} initial={count} max={event.max_submissions ?? null} live={!closed} />

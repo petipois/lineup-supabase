@@ -299,6 +299,36 @@ export async function verifyCaptcha(token: string, ip?: string): Promise<boolean
   return json?.success === true;
 }
 
+/** Organiser only: close submissions now, or set a new closing time (which reopens a closed event). */
+export async function setSchedule(
+  userId: string | null | undefined,
+  slug: string,
+  change: { action: 'close' } | { action: 'reschedule'; closesAt: unknown },
+) {
+  const fail = (status: number, error: string) => ({ ok: false as const, status, error });
+  const event = await getOwnedEvent(slug, userId);
+  if (!event) return fail(404, 'Event not found');
+
+  let update: { status: 'open' | 'closed'; closes_at: string };
+  if (change.action === 'close') {
+    if (isClosed(event)) return fail(400, 'Submissions are already closed.');
+    // closes_at moves to now too, so the countdown, directory order and DB trigger all agree.
+    update = { status: 'closed', closes_at: new Date().toISOString() };
+  } else {
+    const closes = new Date(String(change.closesAt ?? ''));
+    if (isNaN(closes.getTime())) return fail(400, 'Choose a valid closing date.');
+    if (closes.getTime() <= Date.now() + 60_000) return fail(400, 'The closing date must be in the future.');
+    update = { status: 'open', closes_at: closes.toISOString() };
+  }
+
+  const { error } = await admin.from('lineup_events').update(update).eq('id', event.id);
+  if (error) {
+    console.error('[schedule] update failed', error);
+    return fail(500, 'Could not update the event.');
+  }
+  return { ok: true as const, ...update };
+}
+
 /** Public submit: validates everything server side. Restrictions are also enforced by a DB trigger. */
 export async function submitGame(input: {
   slug: string;
@@ -307,6 +337,8 @@ export async function submitGame(input: {
   answers: Record<string, unknown>;
   captcha: string;
   ip?: string;
+  /** The signed-in Clerk user, if any. Organisers can't enter games into their own event. */
+  userId?: string | null;
 }): Promise<SubmitResult> {
   const fail = (status: number, error: string): SubmitResult => ({ ok: false, status, error });
 
@@ -315,6 +347,7 @@ export async function submitGame(input: {
 
   const event = await getLiveEvent(input.slug);
   if (!event) return fail(404, 'Event not found');
+  if (isOwner(event, input.userId)) return fail(403, "You run this event, so you can't submit a game to it.");
 
   const email = (input.email ?? '').trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(400, 'Enter a valid contact email.');

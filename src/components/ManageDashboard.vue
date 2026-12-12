@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { createClient } from '@supabase/supabase-js';
 import Countdown from './Countdown.vue';
 import CsvTools from './CsvTools.vue';
+import EventSchedule from './EventSchedule.vue';
 import { answerText, type QuestionType } from '../lib/questions';
 
 type Status = 'pending' | 'accepted' | 'rejected';
@@ -157,6 +158,7 @@ const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
       </div>
       <div v-if="closed" class="pill closed"><span class="dot"></span>Submissions closed</div>
       <Countdown v-else-if="closesAt" :closes-at="closesAt" />
+      <EventSchedule :slug="slug" :closes-at="closesAt" :closed="closed" />
     </header>
 
     <section v-if="showWelcome" class="card welcome" aria-labelledby="welcome-title">

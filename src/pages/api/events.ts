@@ -53,6 +53,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const closes = new Date(b.closes_at);
   if (isNaN(closes.getTime())) return fail('Invalid closing date.');
   if (closes.getTime() <= Date.now()) return fail('The closing date must be in the future.');
+  // Optional: blank opens straight away. Before it, the event page hides the submit button and submitGame refuses entries.
+  let opens: Date | null = null;
+  if (b.opens_at) {
+    opens = new Date(b.opens_at);
+    if (isNaN(opens.getTime())) return fail('Invalid opening date.');
+    if (opens.getTime() <= Date.now()) return fail('The opening date must be in the future, or leave it blank to open now.');
+    if (opens.getTime() >= closes.getTime()) return fail('Submissions must open before they close.');
+  }
 
   const base = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'event';
   const slug = `${base}-${Math.random().toString(36).slice(2, 6)}`;
@@ -65,6 +73,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       description,
       questions,
       max_submissions: max,
+      opens_at: opens ? opens.toISOString() : null,
       closes_at: closes.toISOString(),
       allow_released: b.allow_released !== false,
       status: 'open',

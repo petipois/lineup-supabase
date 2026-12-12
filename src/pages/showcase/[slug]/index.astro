@@ -81,7 +81,7 @@ const closed = isClosed(event);
                 <p class="muted">It has reached its limit of {submissionCap(event.max_submissions)} games, so it isn't taking more. The lineup is revealed on <a href={`/showcase/${slug}/lineup`}>the lineup page</a> once submissions close.</p>
               </div>
             )
-            : <SubmitForm client:load slug={slug!} fields={fields ?? []} recaptchaSiteKey={recaptchaSiteKey} />}
+            : <SubmitForm client:load slug={slug!} fields={fields ?? []} opensAt={event.opens_at ?? null} recaptchaSiteKey={recaptchaSiteKey} />}
     </div>
     <aside class="right stack">
       <SubmissionCount client:load slug={slug!} initial={count} max={event.max_submissions ?? null} live={!closed} />

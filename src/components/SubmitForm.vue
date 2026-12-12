@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Steps from './Steps.vue';
 import { STEAM_FIELDS, type SteamField } from '../lib/steam';
 import type { QuestionType } from '../lib/questions';
@@ -14,7 +14,24 @@ type Game = {
   developers: string;
   details: Record<SteamField, string>;
 };
-const props = defineProps<{ slug: string; fields: Field[]; recaptchaSiteKey?: string }>();
+const props = defineProps<{ slug: string; fields: Field[]; recaptchaSiteKey?: string; opensAt?: string | null }>();
+
+// Before an optional opening date the form can be filled in but the submit button is hidden.
+// The server refuses early entries too; this only checks the browser's clock so the button appears on time.
+const opensAtMs = props.opensAt ? new Date(props.opensAt).getTime() : 0;
+const now = ref(Date.now());
+const notOpen = computed(() => opensAtMs > now.value);
+const opensText = props.opensAt ? new Date(props.opensAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '';
+let openTimer: ReturnType<typeof setInterval> | undefined;
+onMounted(() => {
+  now.value = Date.now();
+  if (!notOpen.value) return;
+  openTimer = setInterval(() => {
+    now.value = Date.now();
+    if (!notOpen.value) clearInterval(openTimer);
+  }, 1000);
+});
+onBeforeUnmount(() => openTimer && clearInterval(openTimer));
 
 const steam = ref('');
 const game = ref<Game | null>(null);
@@ -149,6 +166,7 @@ function next() {
 async function submit() {
   error.value = '';
   if (!game.value) return go(0);
+  if (notOpen.value) return; // Enter on the last step before opening: nothing to send yet.
   // Browsers can't require "at least one" checkbox, so check those here.
   const unticked = props.fields.find((f) => f.kind === 'checkboxes' && f.required && !answers.value[f.id]?.length);
   if (unticked) return (error.value = `Tick at least one option for "${unticked.label}".`);
@@ -291,6 +309,7 @@ async function submit() {
       <div class="nav">
         <button v-if="step > 0" type="button" class="btn btn-ghost btn-lg" @click="go(0)">Back</button>
         <button v-if="step === 0" class="btn btn-primary btn-lg" type="submit" :disabled="!game">Next: Your questions</button>
+        <p v-else-if="notOpen" class="opens-note" data-allow-mismatch="text">Submissions open on {{ opensText }}</p>
         <button v-else class="btn btn-primary btn-lg" type="submit" :disabled="!canSubmit">
           {{ submitting ? 'Submitting…' : 'Submit game' }}
         </button>
@@ -325,4 +344,5 @@ h3 { font-size: 17px; margin: 0; }
 .link { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--muted); text-decoration: underline; cursor: pointer; }
 .nav { display: flex; gap: 10px; flex-wrap: wrap; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
+.opens-note { margin: 0; align-self: center; font-weight: 600; color: var(--amber); }
 </style>

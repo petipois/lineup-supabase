@@ -5,7 +5,8 @@ import Countdown from './Countdown.vue';
 import CsvTools from './CsvTools.vue';
 import EventSchedule from './EventSchedule.vue';
 import { answerText, type QuestionType } from '../lib/questions';
-import { FREE_PLAN_CSV_IMPORT } from '../lib/plans';
+import { FREE_PLAN_CSV_IMPORT, FREE_PLAN_EMAILS } from '../lib/plans';
+import { approvalMailto, rejectionMailto } from '../lib/devMail';
 import type { SteamMedia } from '../lib/steam';
 
 type Status = 'pending' | 'accepted' | 'rejected';
@@ -98,6 +99,20 @@ async function decide(r: Row, status: Status) {
   busy.value = null;
 }
 
+/* ───── email the developer (free plan) ───── */
+
+// The free plan sends no emails, so Accept and Reject become "Email approval" and "Email rejection":
+// each marks the game and opens the organiser's mail app with a pre-written message to the developer.
+const mailMode = !FREE_PLAN_EMAILS;
+function decideAndEmail(r: Row, status: 'accepted' | 'rejected') {
+  if (mailMode) {
+    const info = { to: r.dev_email, game: r.game_name, event: props.title, eventUrl: publicUrl.value };
+    // Open the mail app first, while the click still counts as the user's action.
+    location.href = status === 'accepted' ? approvalMailto(info) : rejectionMailto(info);
+  }
+  decide(r, status);
+}
+
 /* ───── share link ───── */
 
 const publicUrl = ref(`/showcase/${props.slug}`);
@@ -168,8 +183,8 @@ function onKey(e: KeyboardEvent) {
   const keys: Record<string, () => void> = {
     ArrowLeft: () => step(-1),
     ArrowRight: () => step(1),
-    a: () => decide(r, 'accepted'),
-    r: () => decide(r, 'rejected'),
+    a: () => decideAndEmail(r, 'accepted'),
+    r: () => decideAndEmail(r, 'rejected'),
     p: () => decide(r, 'pending'),
   };
   const run = keys[e.key];
@@ -345,11 +360,19 @@ const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
           </div>
           <div class="decide">
             <button v-if="current.status !== 'pending'" class="btn btn-sm btn-ghost" type="button" :disabled="busy === current.id" @click="decide(current, 'pending')">Back to pending</button>
-            <button class="btn btn-bad" type="button" :disabled="busy === current.id || current.status === 'rejected'" @click="decide(current, 'rejected')">Reject</button>
-            <button class="btn btn-ok" type="button" :disabled="busy === current.id || current.status === 'accepted'" @click="decide(current, 'accepted')">Accept</button>
+            <template v-if="mailMode">
+              <!-- Stay clickable after deciding, so the email can be opened again. -->
+              <button class="btn btn-bad" type="button" :disabled="busy === current.id" title="Mark as rejected and open a kind rejection email in your mail app" @click="decideAndEmail(current, 'rejected')">Email rejection</button>
+              <button class="btn btn-ok" type="button" :disabled="busy === current.id" title="Mark as accepted and open an approval email in your mail app" @click="decideAndEmail(current, 'accepted')">Email approval</button>
+            </template>
+            <template v-else>
+              <button class="btn btn-bad" type="button" :disabled="busy === current.id || current.status === 'rejected'" @click="decide(current, 'rejected')">Reject</button>
+              <button class="btn btn-ok" type="button" :disabled="busy === current.id || current.status === 'accepted'" @click="decide(current, 'accepted')">Accept</button>
+            </template>
           </div>
         </footer>
-        <p class="keys muted">Keys: ← → to move, A accept, R reject, P pending, Esc close</p>
+        <p v-if="mailMode" class="keys muted">Keys: ← → to move, A email approval, R email rejection, P pending, Esc close. Emails open in your own mail app, to {{ current.dev_email }}.</p>
+        <p v-else class="keys muted">Keys: ← → to move, A accept, R reject, P pending, Esc close</p>
 
         <button v-if="viewing" type="button" class="viewer" aria-label="Close screenshot" @click="viewing = null">
           <img :src="viewing" :alt="`${current.game_name} screenshot`" />

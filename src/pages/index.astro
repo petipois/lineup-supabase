@@ -19,21 +19,12 @@ const features = [
   { title: 'CSV export and import', body: 'Download every entry as a spreadsheet. Collected games elsewhere? Import them right after you create your event.' },
 ];
 
-// Everything in the free plan, listed on the pricing card.
+// The five that fix the usual Google Form pain, listed on the pricing card.
 const included = [
-  'Steam autofill from an app ID',
-  'Import from a Google Form',
-  'Two-step submission forms',
-  'Up to 30 custom questions',
-  'Live curation board',
-  'Countdown to your closing date',
-  'Close early, extend or reopen',
-  'Email updates for everyone',
-  'Cover image for your event',
-  'CSV export and import',
-  'Animated lineup reveal',
-  'Listing in the events directory',
-  'Spam protection with reCAPTCHA',
+  'Steam fills in the game from its app ID',
+  'Bring your Google Form questions across',
+  'Every entry on one live board',
+  'Clean CSV export, no tidying up',
   'No sign-up for developers',
 ];
 
@@ -248,12 +239,12 @@ const pageSchema = [
     <div class="card price-card" data-hide>
       <div class="price-head">
         <div class="stack price-sum">
-          <span class="tag amber">EVERYTHING INCLUDED</span>
+          <span class="tag amber">ONE PLAN</span>
           <div class="price"><span class="amount">Free</span></div>
           <p class="muted">For organisers and developers. No card and no trial.</p>
           <a href="/new" class="btn btn-primary">Create an event</a>
         </div>
-        <ul class="included" aria-label="Included features">
+        <ul class="included" aria-label="What you get">
           {included.map((f) => (
             <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>{f}</li>
           ))}
@@ -580,7 +571,7 @@ const pageSchema = [
   .price-sum p { margin: 0; font-size: 16px; line-height: 1.55; }
   .price { display: flex; align-items: baseline; gap: 10px; }
   .amount { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 64px; line-height: 1; }
-  .included { flex: 2 1 420px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; font-size: 16px; }
+  .included { flex: 1 1 340px; display: grid; gap: 14px; font-size: 18px; }
   .included li { align-items: center; gap: 10px; }
   .included svg { width: 16px; height: 16px; flex: none; color: var(--ok); }
   .price-note { margin: 0; padding-top: 16px; border-top: 1px solid var(--line); }

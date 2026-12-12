@@ -1,12 +1,17 @@
 # Lineup
 
-> Lineup is a free submission page for Steam festivals and showcases. Organisers create an event page; developers submit their games by entering a Steam app ID, and the form fills itself in from Steam. Every entry appears on a live board where the organiser accepts or rejects it.
+> Lineup is a free submissions platform for indie game festival and showcase organisers. Organisers create an event page; developers submit their games by entering a Steam app ID, and the form fills itself in from Steam. Every entry appears on a live board where the organiser accepts or rejects it. Free for organisers and developers.
 
 ## For organisers
 - Sign in, then create an event: title, description, closing date, optional maximum number of games, and custom questions for developers (short text, long text, URL, pick one, checkboxes or dropdown).
 - Organisers can start from an existing Google Form: paste a public form link and Lineup copies its title, description and questions into the event form to edit.
 - Each question can be linked to a Steam detail (description, trailer, genres, platforms, release date, developer, publisher, price, website, store page, screenshot) so it fills in automatically.
 - The dashboard shows submitted games as Steam capsules; click one to see every answer and accept or reject it.
+- Each event page shows a live countdown to the closing date. Organisers can close submissions early, extend the deadline or reopen from the dashboard.
+- Organisers can add a cover image so the event page carries their festival artwork.
+- Export every submission as a CSV. Games collected elsewhere can be imported from a CSV right after an event is created.
+- Email updates: developers get a confirmation when they submit and an email with the organiser's decision; organisers get a progress update every few submissions.
+- When submissions close, the accepted games are revealed one by one on an animated lineup poster.
 - Each organiser can run one event for now. Multiple events are planned; organisers can join a waitlist when they try to create a second one.
 
 ## For developers
@@ -19,3 +24,4 @@
 - [Home](/): what Lineup is, how it works, FAQ
 - Event pages: /showcase/{event}, where developers submit their games
 - Lineups: /showcase/{event}/lineup, the accepted games
+- [Directory](/directory): every live event, with submission counts

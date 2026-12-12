@@ -53,6 +53,7 @@ function fromImport(q: ImportedForm['questions'][number]): Q {
 const form = reactive({
   title: props.initial?.title ?? '',
   description: props.initial?.description ?? '',
+  opens_at: '',
   closes_at: '',
   max_submissions: '' as string | number,
   allow_released: true,
@@ -111,6 +112,11 @@ function stepError(i: number): string {
     if (form.title.trim().length < 3) return 'Add an event title.';
     if (!form.closes_at) return 'Add a closing date for submissions.';
     if (new Date(form.closes_at).getTime() <= Date.now()) return 'The closing date must be in the future.';
+    if (form.opens_at) {
+      const opens = new Date(form.opens_at).getTime();
+      if (opens <= Date.now()) return 'The opening date must be in the future, or leave it blank to open now.';
+      if (opens >= new Date(form.closes_at).getTime()) return 'Submissions must open before they close.';
+    }
   }
   return '';
 }
@@ -148,6 +154,7 @@ async function submit() {
       // Steam questions go first, the order developers see them in.
       body: JSON.stringify({
         ...form,
+        opens_at: form.opens_at ? new Date(form.opens_at).toISOString() : null,
         closes_at: new Date(form.closes_at).toISOString(),
         questions: [...steamQs.value, ...ownQs.value].map(({ label, type, required, steam, options }) =>
           isChoiceType(type)
@@ -184,6 +191,11 @@ async function submit() {
       </div>
 
       <div class="grid">
+        <div class="field">
+          <label for="opens">Submissions open (optional)</label>
+          <input id="opens" v-model="form.opens_at" type="datetime-local" :min="minClose" />
+          <span class="hint">Leave blank to open straight away. Until then, developers see the form but can't submit.</span>
+        </div>
         <div class="field">
           <label for="closes">Submissions close <span class="req">*</span></label>
           <input id="closes" v-model="form.closes_at" type="datetime-local" :min="minClose" required />

@@ -186,6 +186,11 @@ export function isClosed(event: { closes_at: string | null; status: string }) {
   return !!event.closes_at && new Date(event.closes_at).getTime() <= Date.now();
 }
 
+/** True while an optional opening date is still ahead. Blank means the event opened when it was created. */
+export function notOpenYet(event: { opens_at?: string | null }) {
+  return !!event.opens_at && new Date(event.opens_at).getTime() > Date.now();
+}
+
 /** Questions stored on the event, in the shape the submit form expects. */
 export function getFields(event: { questions: Question[] | null }): Field[] {
   return (event.questions ?? []).map((q) => ({
@@ -355,6 +360,7 @@ export async function submitGame(input: {
   const event = await getLiveEvent(input.slug);
   if (!event) return fail(404, 'Event not found');
   if (isOwner(event, input.userId)) return fail(403, "You run this event, so you can't submit a game to it.");
+  if (notOpenYet(event)) return fail(403, "Submissions haven't opened yet. Try again once they open.");
 
   // Free events take up to 500 games, whatever max the organiser set.
   if ((await countSubmissions(event.id)) >= submissionCap(event.max_submissions))

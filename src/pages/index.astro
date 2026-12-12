@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
 
 const steps = [
   { n: '1', title: 'Create your event', body: 'Sign in, set a closing date, choose what Steam fills in and add up to 30 of your own questions. Or import them from the Google Form you already use.' },
@@ -317,10 +318,7 @@ const pageSchema = [
     </div>
   </section>
 
-  <footer class="wrap foot muted small">
-    <div>Lineup · Steam festival submissions, simplified.</div>
-    <div class="row foot-links"><a href="https://petipois.com" target="_blank" rel="noopener">petipois.com</a><a href="https://ludumlanding.com" target="_blank" rel="noopener">ludumlanding.com</a></div>
-  </footer>
+  <Footer />
 </Base>
 
 <script>
@@ -636,9 +634,6 @@ const pageSchema = [
   .waitlist h3 { font-size: 18px; margin: 0 0 4px; }
   .waitlist p { margin: 0; font-size: 15px; }
 
-  .foot-links { gap: 20px; }
-  .foot-links a:hover { color: var(--text); }
-  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 32px; padding-bottom: 32px; border-top: 1px solid var(--line); max-width: none; }
 
   @media (max-width: 640px) {
     h1 { font-size: 40px; }

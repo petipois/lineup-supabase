@@ -1,0 +1,47 @@
+---
+import Base from './Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+
+// Shared shell for the privacy policy and terms: a readable column of plain text.
+interface Props {
+  title: string;
+  description: string;
+  /** Shown under the heading, e.g. "12 December 2026". */
+  updated: string;
+}
+const { title, description, updated } = Astro.props;
+---
+<Base title={`${title} · Lineup`} description={description}>
+  <Nav />
+  <main class="wrap legal">
+    <header>
+      <h1>{title}</h1>
+      <p class="muted">Last updated {updated}</p>
+    </header>
+    <slot />
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .legal { max-width: 760px; padding-top: 40px; padding-bottom: 72px; }
+  .legal header { display: flex; flex-direction: column; gap: 8px; margin-bottom: 32px; }
+  .legal h1 { font-size: 40px; }
+  .legal :global(h2) { font-size: 22px; margin: 36px 0 12px; }
+  .legal :global(h3) { font-size: 17px; margin: 22px 0 8px; }
+  .legal :global(p), .legal :global(li) { color: var(--muted); font-size: 16px; line-height: 1.7; }
+  .legal :global(p) { margin: 0 0 14px; }
+  .legal :global(ul) { margin: 0 0 14px; padding-left: 22px; }
+  .legal :global(li) { margin-bottom: 6px; }
+  .legal :global(strong) { color: var(--text); font-weight: 600; }
+  .legal :global(a) { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
+  .legal :global(a:hover) { color: var(--amber); }
+  .legal :global(.summary) { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 24px; margin-bottom: 8px; }
+  .legal :global(.summary p:last-child), .legal :global(.summary ul:last-child) { margin-bottom: 0; }
+  .legal :global(table) { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 15px; }
+  .legal :global(th), .legal :global(td) { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); }
+  .legal :global(th) { color: var(--text); font-weight: 600; white-space: nowrap; }
+  .legal :global(td) { color: var(--muted); }
+  @media (max-width: 640px) { .legal h1 { font-size: 32px; } .legal :global(th) { white-space: normal; } }
+</style>

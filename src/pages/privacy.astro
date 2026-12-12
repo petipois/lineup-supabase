@@ -1,0 +1,126 @@
+---
+import Legal from '../layouts/Legal.astro';
+
+export const prerender = false;
+---
+<Legal
+  title="Privacy policy"
+  updated="12 December 2026"
+  description="What Lineup collects from festival organisers and game developers, why, who it's shared with, and how to ask for it to be deleted."
+>
+  <div class="summary">
+    <p><strong>The short version</strong></p>
+    <ul>
+      <li>Developers don't need an account. We keep the Steam app ID, contact email and answers you send to an event, and that event's organiser can see them.</li>
+      <li>Organisers sign in with Clerk. We keep your events, questions and settings.</li>
+      <li>We don't sell your data and there are no ads. Analytics cookies are only set if you accept them.</li>
+      <li>To see, fix or delete your data, <a href="/contact?topic=privacy">contact us</a>.</li>
+    </ul>
+  </div>
+
+  <h2>Who we are</h2>
+  <p>
+    Lineup is a free submissions platform for indie game festivals and showcases. In this policy, "Lineup", "we" and "us" mean
+    the people who run Lineup. You can reach us any time through our <a href="/contact">contact page</a>.
+  </p>
+  <p>
+    This page describes how Lineup works today, in plain English. It isn't legal advice: if you run an event, you're responsible
+    for the questions you ask developers and how you use their answers.
+  </p>
+
+  <h2>What we collect</h2>
+
+  <h3>If you submit a game (developers)</h3>
+  <ul>
+    <li><strong>Your Steam app ID</strong>, and the public details we fetch from the Steam store with it, such as the game's title, description, capsule art, trailer, genres, platforms, release date, developer and publisher.</li>
+    <li><strong>Your contact email</strong>, so the organiser (and, when emails are on, Lineup) can reach you about your submission.</li>
+    <li><strong>Your answers</strong> to the organiser's questions. Organisers write these questions, so what you're asked depends on the event.</li>
+    <li><strong>The organiser's decision</strong> on your game (pending, accepted or rejected).</li>
+  </ul>
+
+  <h3>If you run an event (organisers)</h3>
+  <ul>
+    <li><strong>Your account</strong>: your name, email address and sign-in details, held by our sign-in provider, Clerk. We store your Clerk user ID next to your events.</li>
+    <li><strong>Your events</strong>: title, description, closing date, game limit, cover image, questions, and notification settings (including a notification email if you set one).</li>
+    <li><strong>Imports</strong>: if you import questions from a Google Form, we read that public form once to copy its questions. If you import games from a CSV, we save the Steam app IDs and contact emails in it as submissions.</li>
+    <li><strong>Waitlist answers</strong>: if you join the waitlist, your email, how many events you run, what you'd pay, and any notes.</li>
+  </ul>
+
+  <h3>If you use the contact form</h3>
+  <p>Your name, email, topic and message. These are emailed to our inbox so we can reply. They aren't saved in Lineup's database.</p>
+
+  <h3>When you visit any page</h3>
+  <ul>
+    <li><strong>Server logs</strong>: our host, Netlify, records basic request details such as your IP address, browser and the page requested, to keep the site running and secure.</li>
+    <li><strong>Spam protection</strong>: the submission form uses Google reCAPTCHA, which looks at how you interact with the page to tell people from bots.</li>
+    <li><strong>Analytics</strong>: if you accept cookies on the banner, Google Analytics records which pages are visited and roughly where visitors come from. If you decline, no analytics cookies are set.</li>
+  </ul>
+
+  <h2>How we use it</h2>
+  <ul>
+    <li>To run Lineup: show event pages, take submissions, let organisers review and export them, and reveal each lineup.</li>
+    <li>To send emails about submissions and events when those emails are turned on, and to reply when you contact us.</li>
+    <li>To keep Lineup secure and free of spam, and to fix problems.</li>
+    <li>To understand how Lineup is used and decide what to build next (analytics, only with your consent, and waitlist answers).</li>
+  </ul>
+  <p>We don't sell your data, show ads, or use your data to train AI models.</p>
+
+  <h2>Who can see what</h2>
+  <ul>
+    <li><strong>The event's organiser</strong> sees every submission to their event, including contact emails and answers, and can download them as a CSV. Once downloaded, that copy is the organiser's responsibility.</li>
+    <li><strong>Anyone</strong> can see a live event page and how many games have been submitted. Which games entered stays private until the organiser closes submissions; then the accepted games are shown on the public lineup page, using their Steam details. Contact emails and answers are never shown publicly.</li>
+    <li><strong>The services that run Lineup</strong>, listed below, process data for us and only as needed to provide their service.</li>
+    <li><strong>Authorities</strong>, if the law requires it.</li>
+  </ul>
+
+  <h2>Services we use</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row">Clerk</th><td>Organiser sign-in and accounts.</td></tr>
+      <tr><th scope="row">Supabase</th><td>Our database (events, submissions, waitlist) and storage for cover images.</td></tr>
+      <tr><th scope="row">Netlify</th><td>Hosts the website and runs our server code.</td></tr>
+      <tr><th scope="row">Resend</th><td>Sends Lineup's emails, including contact form messages to our inbox.</td></tr>
+      <tr><th scope="row">Google</th><td>reCAPTCHA on the submission form, Google Analytics if you accept cookies, the web fonts on our pages, and reading public Google Forms when an organiser imports one.</td></tr>
+      <tr><th scope="row">Valve (Steam)</th><td>We look up public store details by Steam app ID. We don't send Steam anything about you.</td></tr>
+    </tbody>
+  </table>
+  <p>Some of these services store or process data outside your country, including in the United States.</p>
+
+  <h2>Cookies and local storage</h2>
+  <ul>
+    <li><strong>Sign-in cookies</strong> from Clerk keep organisers signed in. They're needed for sign-in to work.</li>
+    <li><strong>Analytics cookies</strong> from Google Analytics, only after you click Accept.</li>
+    <li>Your cookie choice is remembered in your browser's local storage, so the banner doesn't keep asking. Clearing your browser data resets it.</li>
+    <li>reCAPTCHA may set Google cookies on the submission form, to tell people from bots.</li>
+  </ul>
+
+  <h2>How long we keep it</h2>
+  <p>
+    We keep events and their submissions for as long as the event is on Lineup, so organisers can come back to them. Waitlist answers are
+    kept until we launch what you signed up for or you ask us to remove them. Contact messages stay in our inbox for as long as we need
+    them to help you. If you ask us to delete something, we'll delete it unless we have to keep it by law.
+  </p>
+
+  <h2>Your choices and rights</h2>
+  <p>
+    You can ask us to show you the data we hold about you, correct it, delete it, or stop using it. Depending on where you live (for example
+    the UK or EU), you may have further rights, including complaining to your local data protection authority.
+  </p>
+  <ul>
+    <li><strong>Developers</strong>: to change or withdraw a submission, contact the event's organiser or <a href="/contact?topic=privacy">contact us</a> with the event link and the email you used.</li>
+    <li><strong>Organisers</strong>: to delete an event or your account data, <a href="/contact?topic=privacy">contact us</a> from the email on your account.</li>
+  </ul>
+  <p>We'll reply within 30 days.</p>
+
+  <h2>Children</h2>
+  <p>Lineup is for festival organisers and game developers. It isn't meant for children under 13, and we don't knowingly collect their data.</p>
+
+  <h2>Changes to this policy</h2>
+  <p>
+    If we change how we use your data, we'll update this page and the date at the top. For big changes, such as starting paid plans that
+    need billing details, we'll also say so on the site before they take effect.
+  </p>
+
+  <h2>Contact</h2>
+  <p>Questions about this policy or your data? <a href="/contact?topic=privacy">Send us a message</a>.</p>
+</Legal>

@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import Steps from './Steps.vue';
 import { STEAM_FIELDS, type SteamField } from '../lib/steam';
 import type { QuestionType } from '../lib/questions';
+import { FREE_PLAN_EMAILS } from '../lib/plans';
 
 type Field = { id: string; label: string; kind: QuestionType; required: boolean; steam: SteamField | null; options?: string[] };
 type Game = {
@@ -182,7 +183,7 @@ async function submit() {
     <h2>Submit your game</h2>
 
     <div v-if="done" class="done">
-      <p class="ok">Submitted. We'll email you when the organiser decides.</p>
+      <p class="ok">{{ FREE_PLAN_EMAILS ? "Submitted. We'll email you when the organiser decides." : 'Submitted. The organiser has your game and will be in touch.' }}</p>
       <p class="muted">You can close this page.</p>
     </div>
 
@@ -251,7 +252,7 @@ async function submit() {
         <div class="field">
           <label for="email">Contact email <span class="req">*</span></label>
           <input id="email" v-model="email" type="email" placeholder="you@studio.com" autocomplete="email" required />
-          <span class="hint">Only the organiser sees this. We'll email you if you're accepted or not.</span>
+          <span class="hint">{{ FREE_PLAN_EMAILS ? "Only the organiser sees this. We'll email you if you're accepted or not." : 'Only the organiser sees this, so they can contact you about your game.' }}</span>
         </div>
 
         <template v-for="f in ownFields" :key="f.id">

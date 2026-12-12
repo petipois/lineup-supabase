@@ -10,6 +10,7 @@ import {
   submissionReceivedEmail,
   type SendResult,
 } from './email';
+import { FREE_PLAN_EMAILS } from './plans';
 
 /* When Lineup emails people, and who. Server only. Every function here swallows email
    failures (they are logged), so a submission or a decision never fails because of email. */
@@ -48,6 +49,7 @@ const links = (context: APIContext, slug: string) => {
 
 /** After a developer submits: thank them, and every N submissions update the organiser. */
 export async function notifyOnSubmit(context: APIContext, s: SubmittedGame) {
+  if (!FREE_PLAN_EMAILS) return; // Emails come with the paid plan.
   const { site, eventUrl, manageUrl } = links(context, s.event.slug);
   const jobs: Promise<unknown>[] = [
     sendEmail({
@@ -81,6 +83,7 @@ export async function notifyOnSubmit(context: APIContext, s: SubmittedGame) {
 
 /** After the organiser approves or rejects: tell the developer. Only when the decision changes. */
 export async function notifyDecision(context: APIContext, sub: DecidedSubmission, status: 'pending' | 'accepted' | 'rejected') {
+  if (!FREE_PLAN_EMAILS) return; // Emails come with the paid plan.
   if (status === 'pending' || !sub.changed || status === sub.previous) return;
   const { site, eventUrl } = links(context, sub.event.slug);
   const info = { game: sub.game_name, event: sub.event.title, image: sub.header_image, site, eventUrl };
@@ -123,6 +126,7 @@ export async function saveNotificationSettings(userId: string | null | undefined
 
 /** Organiser only: send one of each email, filled with this event's details, to the organiser. */
 export async function sendTestEmails(context: APIContext, userId: string | null | undefined, slug: string, to?: string) {
+  if (!FREE_PLAN_EMAILS) return { ok: false as const, status: 403, error: 'Email updates come with the paid plan.' };
   const event = await getOwnedEvent(slug, userId);
   if (!event) return { ok: false as const, status: 404, error: 'Event not found' };
   const address = (to ?? '').trim() || (await organiserEmail(context, event));

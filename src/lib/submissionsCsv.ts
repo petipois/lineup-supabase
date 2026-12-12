@@ -5,6 +5,7 @@ import { admin, getFields, type Field } from './supabase';
 import { answerText, type Answer } from './questions';
 import { fetchSteam, parseAppId } from './steam';
 import { parseCsv, toCsv, unguard } from './csv';
+import { FREE_MAX_SUBMISSIONS } from './plans';
 
 type Status = 'pending' | 'accepted' | 'rejected';
 const STATUSES: Status[] = ['pending', 'accepted', 'rejected'];
@@ -227,6 +228,8 @@ export async function importCsv(event: Event, text: string, dryRun: boolean): Pr
 
   const adds = plans.filter((p) => p.kind === 'add');
   if (adds.length > IMPORT_MAX_NEW) return fail(`The file adds ${adds.length} new games. Add up to ${IMPORT_MAX_NEW} per import.`);
+  if (subs.length + adds.length > FREE_MAX_SUBMISSIONS)
+    return fail(`Free events take up to ${FREE_MAX_SUBMISSIONS} games. This event has ${subs.length}, so add up to ${Math.max(0, FREE_MAX_SUBMISSIONS - subs.length)} more.`);
 
   const describe = (p: Planned, game: string): ImportChange => ({ line: p.line, game, action: p.kind, details: p.details });
 

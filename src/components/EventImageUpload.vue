@@ -9,7 +9,7 @@ const busy = ref(false);
 const error = ref('');
 const input = ref<HTMLInputElement | null>(null);
 
-const MAX_BYTES = 4 * 1024 * 1024;
+const MAX_BYTES = 1024 * 1024;
 const MAX_WIDTH = 1600;
 
 /** Big photos are shrunk in the browser so uploads stay quick and under the size cap. GIFs keep their animation. */
@@ -37,7 +37,7 @@ async function onPick(e: Event) {
   busy.value = true;
   try {
     const blob = await shrink(file);
-    if (blob.size > MAX_BYTES) throw new Error('Images can be up to 4 MB.');
+    if (blob.size > MAX_BYTES) throw new Error('Images can be up to 1 MB.');
     const form = new FormData();
     form.set('slug', props.slug);
     form.set('image', blob, blob === file ? file.name : 'cover.webp');

@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { admin, countOwnedEvents, MAX_EVENTS_PER_ORGANISER } from '../../lib/supabase';
 import { isSteamField } from '../../lib/steam';
+import { FREE_MAX_SUBMISSIONS } from '../../lib/plans';
 import { cleanOptions, isChoiceType, isQuestionType, MAX_QUESTIONS, MIN_OPTIONS } from '../../lib/questions';
 
 export const prerender = false;
@@ -46,7 +47,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (thin) return fail(`"${thin.label}" needs at least ${MIN_OPTIONS} options.`);
 
   const max = b.max_submissions ? parseInt(String(b.max_submissions), 10) : null;
-  if (max !== null && (!(max >= 1) || max > 5000)) return fail('Max submissions must be 1 to 5000.');
+  if (max !== null && (!(max >= 1) || max > FREE_MAX_SUBMISSIONS)) return fail(`Max submissions must be 1 to ${FREE_MAX_SUBMISSIONS} on the free plan.`);
   // Every event needs a closing date: it drives the countdown and when the lineup is revealed.
   if (!b.closes_at) return fail('Add a closing date for submissions.');
   const closes = new Date(b.closes_at);

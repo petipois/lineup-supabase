@@ -5,6 +5,7 @@ import ManageDashboard from '../../../components/ManageDashboard.vue';
 import EventImageUpload from '../../../components/EventImageUpload.vue';
 import NotificationSettings from '../../../components/NotificationSettings.vue';
 import { getNotificationSettings } from '../../../lib/notify';
+import { FREE_PLAN_EMAILS } from '../../../lib/plans';
 import { eventImageUrl, getFields, getOwnedEvent, getRows, isClosed, publicConfig } from '../../../lib/supabase';
 
 const { slug } = Astro.params;
@@ -13,7 +14,7 @@ if (!userId) return redirectToSignIn({ returnBackUrl: Astro.url.href });
 
 // Organiser only: the signed-in Clerk user must own this event.
 const event = await getOwnedEvent(slug!, userId);
-const notifications = event ? await getNotificationSettings(Astro, event) : null;
+const notifications = event && FREE_PLAN_EMAILS ? await getNotificationSettings(Astro, event) : null;
 if (!event) return new Response('Not found', { status: 404 });
 
 const rows = await getRows(event.id);
@@ -42,5 +43,22 @@ const welcome = Astro.url.searchParams.get('welcome') === '1';
       anonKey={publicConfig.anonKey}
     />
     {notifications && <NotificationSettings client:visible slug={slug!} {...notifications} />}
+    {!FREE_PLAN_EMAILS && (
+      <section class="card paid-emails" aria-labelledby="paid-emails-title">
+        <div>
+          <h2 id="paid-emails-title">Email updates</h2>
+          <p class="muted">Free events don't send emails. Email updates for you and your developers are coming with the paid plan.</p>
+        </div>
+        <a href="/waitlist" class="btn btn-ghost btn-sm">Join the waitlist</a>
+      </section>
+    )}
   </main>
 </Base>
+
+<style>
+  .paid-emails { margin-top: 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; }
+  .paid-emails > div { flex: 1 1 300px; }
+  .paid-emails h2 { font-size: 20px; margin: 0 0 4px; }
+  .paid-emails p { margin: 0; }
+  .paid-emails .btn { flex: none; }
+</style>

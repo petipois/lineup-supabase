@@ -8,6 +8,7 @@ import {
 } from 'astro:env/server';
 import { fetchSteam, isSteamField, parseAppId, type SteamField } from './steam';
 import { answerText, cleanOptions, isChoiceType, type Answer, type QuestionType } from './questions';
+import { submissionCap } from './plans';
 
 // Read from the server's environment when a request runs (astro:env), not baked in at build time.
 
@@ -201,8 +202,8 @@ export function getFields(event: { questions: Question[] | null }): Field[] {
 
 /** Public Storage bucket for event cover images. Files sit under `<event id>/`. */
 export const EVENT_IMAGE_BUCKET = 'event-images';
-// Netlify functions accept about 6 MB per request; the browser shrinks big photos before upload.
-export const EVENT_IMAGE_MAX_BYTES = 4 * 1024 * 1024;
+// Kept small so images stay well inside Supabase's free storage and bandwidth; the browser shrinks big photos to 1600px WebP first.
+export const EVENT_IMAGE_MAX_BYTES = 1024 * 1024;
 const IMAGE_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
 
 /** Public URL of an event's cover image, or null when it has none. */
@@ -217,7 +218,7 @@ export async function setEventImage(userId: string | null | undefined, slug: str
   if (!event) return { ok: false as const, status: 404, error: 'Event not found' };
   const ext = IMAGE_TYPES[file.type];
   if (!ext) return { ok: false as const, status: 400, error: 'Use a JPG, PNG, WebP or GIF image.' };
-  if (file.size > EVENT_IMAGE_MAX_BYTES) return { ok: false as const, status: 400, error: 'Images can be up to 4 MB.' };
+  if (file.size > EVENT_IMAGE_MAX_BYTES) return { ok: false as const, status: 400, error: 'Images can be up to 1 MB.' };
 
   // A new name each time, so browsers and the CDN never show a stale image.
   const path = `${event.id}/${crypto.randomUUID()}.${ext}`;
@@ -354,6 +355,10 @@ export async function submitGame(input: {
   const event = await getLiveEvent(input.slug);
   if (!event) return fail(404, 'Event not found');
   if (isOwner(event, input.userId)) return fail(403, "You run this event, so you can't submit a game to it.");
+
+  // Free events take up to 500 games, whatever max the organiser set.
+  if ((await countSubmissions(event.id)) >= submissionCap(event.max_submissions))
+    return fail(403, 'This event is full and is not taking more games.');
 
   const email = (input.email ?? '').trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(400, 'Enter a valid contact email.');

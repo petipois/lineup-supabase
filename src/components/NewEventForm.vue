@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref } from 'vue';
 import Steps from './Steps.vue';
+import { FREE_MAX_SUBMISSIONS } from '../lib/plans';
 import { STEAM_FIELDS, guessSteamField, type SteamField } from '../lib/steam';
 import type { ImportedForm } from '../lib/googleForm';
 import { QUESTION_TYPES, MAX_OPTIONS, MAX_OPTION_LENGTH, MAX_QUESTIONS, isChoiceType, type QuestionType } from '../lib/questions';
@@ -190,7 +191,8 @@ async function submit() {
         </div>
         <div class="field">
           <label for="max">Max submissions (optional)</label>
-          <input id="max" v-model="form.max_submissions" type="number" min="1" max="5000" />
+          <input id="max" v-model="form.max_submissions" type="number" min="1" :max="FREE_MAX_SUBMISSIONS" />
+          <span class="hint">Free events take up to {{ FREE_MAX_SUBMISSIONS }} games.</span>
         </div>
       </div>
 

@@ -11,7 +11,11 @@ const steps = [
 const features = [
   { title: 'Two-step forms', body: 'About the game comes from Steam. Your questions come second. Short and simple for developers.' },
   { title: 'Your own questions', body: 'The contact email is already on the form. Add up to 30 more, in any of six question types.' },
-  { title: 'A firm closing date', body: 'Every event has a deadline, with a live countdown on the page so developers never miss it.' },
+  { title: 'A live countdown', body: 'Every event has a closing date, with a countdown on the page so developers never miss it.' },
+  { title: 'You control the deadline', body: 'Close submissions early, push the date back, or reopen, all from your dashboard.' },
+  { title: 'Email updates', body: 'Developers get a confirmation and your decision. You get a progress update every few submissions.' },
+  { title: 'The lineup reveal', body: 'When submissions close, reveal your accepted games one by one on an animated poster.' },
+  { title: 'A cover image', body: 'Add your festival artwork so your event page looks like yours, and shares well.' },
   { title: 'CSV export and import', body: 'Download every entry as a spreadsheet. Collected games elsewhere? Import them right after you create your event.' },
 ];
 
@@ -507,7 +511,8 @@ const pageSchema = [
   .how { padding-top: 88px; padding-bottom: 88px; gap: 40px; }
   .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
   .step { gap: 12px; }
-  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; padding-top: 8px; }
+  /* At most four per row, so eight features sit in a 4×2 grid on desktop. */
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(220px, calc((100% - 72px) / 4)), 1fr)); gap: 24px; padding-top: 8px; }
   .feature { border-top: 2px solid var(--amber); padding-top: 14px; }
   .feature h3 { font-size: 18px; margin: 0 0 6px; }
   .feature p { margin: 0; font-size: 15px; line-height: 1.55; }

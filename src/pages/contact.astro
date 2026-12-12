@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import ContactForm from '../components/ContactForm.vue';
+import { CONTACT_TOPICS, MESSAGE_MAX } from '../lib/contact';
+
+export const prerender = false;
+
+// Open to everyone. Signed-in organisers get their name and email filled in.
+const { userId } = Astro.locals.auth();
+const user = userId ? await Astro.locals.currentUser() : null;
+const name = user ? [user.firstName, user.lastName].filter(Boolean).join(' ') || null : null;
+const email = user?.primaryEmailAddress?.emailAddress ?? null;
+const topic = Astro.url.searchParams.get('topic');
+---
+<Base title="Contact · Lineup" description="Questions about running a festival on Lineup, submitting a game, or your data? Send the Lineup team a message.">
+  <Nav />
+
+  <main class="wrap page">
+    <header class="intro">
+      <h1>Get in touch</h1>
+      <p class="muted">
+        Questions about running your festival on Lineup, trouble submitting a game, an idea, or a request about your data?
+        Send us a message and we'll reply by email.
+      </p>
+    </header>
+
+    <ContactForm client:load topics={CONTACT_TOPICS} name={name} email={email} topic={topic} maxLength={MESSAGE_MAX} />
+
+    <aside class="notes muted small">
+      <p><strong>Submitted a game?</strong> Each event's organiser decides which games are accepted, not Lineup. Include the event link in your message and we'll do what we can to help.</p>
+      <p><strong>Want more than one event?</strong> <a href="/waitlist">Join the waitlist</a> and tell us what you'd need.</p>
+    </aside>
+  </main>
+
+  <Footer />
+</Base>
+
+<style>
+  .page { max-width: 760px; padding-top: 40px; padding-bottom: 72px; display: flex; flex-direction: column; gap: 24px; }
+  .intro { display: flex; flex-direction: column; gap: 12px; }
+  .page h1 { font-size: 40px; }
+  .notes { display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+  .notes strong { color: var(--text); font-weight: 600; }
+  .notes a { color: var(--text); text-decoration: underline; }
+  @media (max-width: 640px) { .page h1 { font-size: 32px; } }
+</style>

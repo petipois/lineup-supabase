@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { createClient } from '@supabase/supabase-js';
 import Countdown from './Countdown.vue';
 import CsvTools from './CsvTools.vue';
 import EventSchedule from './EventSchedule.vue';
 import { answerText, type QuestionType } from '../lib/questions';
+import type { SteamMedia } from '../lib/steam';
 
 type Status = 'pending' | 'accepted' | 'rejected';
 type Field = { id: string; label: string; kind: QuestionType; required: boolean; steam: string | null; options?: string[] };
@@ -124,9 +125,38 @@ function step(by: number) {
 function onDialogClick(e: MouseEvent) {
   if (e.target === dialog.value) close(); // Click on the backdrop.
 }
+// Trailer, screenshots and genres come from Steam when a game is opened, cached per game.
+const mediaCache = new Map<number, SteamMedia | null>();
+const media = ref<SteamMedia | null>(null);
+const trailerFailed = ref(false);
+const viewing = ref<string | null>(null);
+watch(
+  () => current.value?.steam_app_id,
+  async (appId) => {
+    viewing.value = null;
+    trailerFailed.value = false;
+    if (!appId) return (media.value = null);
+    if (mediaCache.has(appId)) return (media.value = mediaCache.get(appId) ?? null);
+    media.value = null;
+    const res = await fetch('/api/steam-media?app=' + appId).catch(() => null);
+    const data: SteamMedia | null = res?.ok ? await res.json().catch(() => null) : null;
+    mediaCache.set(appId, data);
+    if (current.value?.steam_app_id === appId) media.value = data;
+  },
+);
+const showTrailer = computed(() => !!media.value?.trailer && !trailerFailed.value);
+// Esc closes a full-size screenshot first, then the popup.
+function onCancel(e: Event) {
+  if (viewing.value) {
+    e.preventDefault();
+    viewing.value = null;
+  }
+}
+
 function onKey(e: KeyboardEvent) {
   const r = current.value;
   if (!r || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target instanceof HTMLVideoElement && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return; // Let the player seek.
   const keys: Record<string, () => void> = {
     ArrowLeft: () => step(-1),
     ArrowRight: () => step(1),
@@ -202,10 +232,22 @@ const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
     </div>
     <p v-else class="card empty muted">{{ rows.length ? 'Nothing in this list.' : 'No submissions yet. Share your event link to get started.' }}</p>
 
-    <dialog ref="dialog" class="modal" aria-labelledby="sub-title" @click="onDialogClick" @close="openId = null" @keydown="onKey">
+    <dialog ref="dialog" class="modal" aria-labelledby="sub-title" @click="onDialogClick" @close="openId = null" @cancel="onCancel" @keydown="onKey">
       <article v-if="current" class="sheet">
         <div class="hero">
-          <img v-if="current.header_image" :src="current.header_image" alt="" />
+          <video
+            v-if="showTrailer"
+            :key="media!.trailer!.src"
+            controls
+            playsinline
+            preload="none"
+            :poster="media!.trailer!.poster || current.header_image || undefined"
+            :aria-label="`${current.game_name} trailer`"
+            @error="trailerFailed = true"
+          >
+            <source :src="media!.trailer!.src" :type="media!.trailer!.type" @error="trailerFailed = true" />
+          </video>
+          <img v-else-if="current.header_image" :src="current.header_image" alt="" />
           <button class="x" type="button" aria-label="Close" @click="close">✕</button>
         </div>
 
@@ -220,7 +262,22 @@ const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
             <span class="badge big" :class="current.status">{{ label(current.status) }}</span>
           </div>
 
+          <ul v-if="media?.genres.length" class="tags" aria-label="Genres on Steam">
+            <li v-for="g in media.genres" :key="g">{{ g }}</li>
+          </ul>
+
           <p v-if="current.short_description" class="desc">{{ current.short_description }}</p>
+
+          <p v-if="media?.trailer && trailerFailed" class="small muted">
+            This trailer doesn't play in your browser.
+            <a :href="`https://store.steampowered.com/app/${current.steam_app_id}`" target="_blank" rel="noopener">Watch it on Steam ↗</a>
+          </p>
+
+          <div v-if="media?.screenshots.length" class="shots" aria-label="Screenshots">
+            <button v-for="(s, i) in media.screenshots" :key="s.full" type="button" class="shot" :aria-label="`Screenshot ${i + 1}, open full size`" @click="viewing = s.full">
+              <img :src="s.thumb" alt="" loading="lazy" />
+            </button>
+          </div>
 
           <dl class="facts">
             <div>
@@ -264,6 +321,10 @@ const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
           </div>
         </footer>
         <p class="keys muted">Keys: ← → to move, A accept, R reject, P pending, Esc close</p>
+
+        <button v-if="viewing" type="button" class="viewer" aria-label="Close screenshot" @click="viewing = null">
+          <img :src="viewing" :alt="`${current.game_name} screenshot`" />
+        </button>
       </article>
     </dialog>
   </div>
@@ -313,9 +374,18 @@ code { background: var(--surface); border: 1px solid var(--line); border-radius:
 .modal::backdrop { background: rgba(5, 6, 9, 0.72); backdrop-filter: blur(3px); }
 .modal[open] { animation: pop 0.18s ease-out; }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
-.sheet { display: flex; flex-direction: column; max-height: calc(100vh - 48px); }
+.sheet { position: relative; display: flex; flex-direction: column; max-height: calc(100vh - 48px); }
 .hero { position: relative; flex: none; aspect-ratio: 460 / 215; background: var(--capsule); }
 .hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 0; padding: 0; list-style: none; }
+.tags li { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); }
+.shots { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+.shot { flex: none; width: 168px; aspect-ratio: 16 / 9; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--capsule); cursor: zoom-in; scroll-snap-align: start; }
+.shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.shot:hover, .shot:focus-visible { border-color: var(--amber); }
+.viewer { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px; border: 0; background: rgba(5, 6, 9, 0.92); cursor: zoom-out; }
+.viewer img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
 .x { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(15, 17, 21, 0.8); color: var(--text); font-size: 15px; cursor: pointer; }
 .body { overflow-y: auto; padding: 22px 24px; display: flex; flex-direction: column; gap: 18px; }
 .title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }

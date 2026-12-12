@@ -118,3 +118,45 @@ export async function fetchSteam(appId: number): Promise<SteamGame | null> {
     details,
   };
 }
+
+export type SteamMedia = {
+  /** First Steam trailer. `src` may be an HLS stream, which not every browser plays: fall back to the store link. */
+  trailer: { src: string; type: string; poster: string } | null;
+  screenshots: { thumb: string; full: string }[];
+  /** Steam's official genres, first three. Steam's API has no player tags. */
+  genres: string[];
+};
+
+/** Server side only. Media for the organiser's review popup. */
+export async function fetchSteamMedia(appId: number): Promise<SteamMedia | null> {
+  const res = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appId}&l=english&cc=gb`);
+  if (!res.ok) return null;
+  const json = await res.json().catch(() => null);
+  const entry = json?.[appId];
+  if (!entry?.success) return null;
+  const g = entry.data ?? {};
+
+  const movie = g.movies?.[0];
+  let trailer: SteamMedia['trailer'] = null;
+  if (movie) {
+    const options: [string | undefined, string][] = [
+      [movie.mp4?.max ?? movie.mp4?.['480'], 'video/mp4'],
+      [movie.webm?.max ?? movie.webm?.['480'], 'video/webm'],
+      [movie.hls_h264, 'application/vnd.apple.mpegurl'],
+    ];
+    const found = options.find(([src]) => typeof src === 'string' && src.startsWith('https://'));
+    if (found) trailer = { src: found[0]!, type: found[1], poster: movie.thumbnail ?? '' };
+  }
+
+  const screenshots = (Array.isArray(g.screenshots) ? g.screenshots : [])
+    .filter((s: { path_thumbnail?: string; path_full?: string }) => s?.path_thumbnail && s?.path_full)
+    .slice(0, 6)
+    .map((s: { path_thumbnail: string; path_full: string }) => ({ thumb: s.path_thumbnail, full: s.path_full }));
+
+  const genres = (Array.isArray(g.genres) ? g.genres : [])
+    .map((x: { description?: string }) => x?.description ?? '')
+    .filter(Boolean)
+    .slice(0, 3);
+
+  return { trailer, screenshots, genres };
+}

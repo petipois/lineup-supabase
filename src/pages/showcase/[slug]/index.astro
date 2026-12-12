@@ -5,7 +5,7 @@ import SubmitForm from '../../../components/SubmitForm.vue';
 import SubmissionCount from '../../../components/SubmissionCount.vue';
 import Countdown from '../../../components/Countdown.vue';
 import { submissionCap } from '../../../lib/plans';
-import { countSubmissions, eventImageUrl, getLiveEvent, getFields, isOwner as checkOwner, isClosed, recaptchaSiteKey } from '../../../lib/supabase';
+import { countSubmissions, eventImageUrl, getLiveEvent, getFields, isOwner as checkOwner, isClosed, notOpenYet, recaptchaSiteKey } from '../../../lib/supabase';
 
 const { slug } = Astro.params;
 const event = await getLiveEvent(slug);
@@ -20,6 +20,8 @@ const imageUrl = eventImageUrl(event);
 
 const isOwner = checkOwner(event, Astro.locals.auth().userId);
 const closed = isClosed(event);
+// Before the optional opening date the form is shown but can't be sent yet.
+const upcoming = !closed && notOpenYet(event);
 ---
 <Base
   title={`Submit your game to ${event.title} · Lineup`}
@@ -51,7 +53,9 @@ const closed = isClosed(event);
     <div class="head stack">
       {closed
         ? <div class="pill closed"><span class="dot"></span>Submissions closed</div>
-        : <div class="pill open"><span class="dot"></span>Open for submissions</div>}
+        : upcoming
+          ? <div class="pill upcoming"><span class="dot"></span>Opening soon</div>
+          : <div class="pill open"><span class="dot"></span>Open for submissions</div>}
       <h1>{event.title}</h1>
       {event.description && <p class="muted desc">{event.description}</p>}
     </div>
@@ -104,6 +108,7 @@ const closed = isClosed(event);
   .head { gap: 16px; }
   .open { align-self: flex-start; color: var(--ok); }
   .closed { align-self: flex-start; color: var(--bad); }
+  .upcoming { align-self: flex-start; color: var(--amber); }
   h1 { font-size: 52px; line-height: 1.05; letter-spacing: -0.02em; }
   .desc { font-size: 18px; max-width: 680px; }
   .main { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px; padding-top: 16px; padding-bottom: 72px; }

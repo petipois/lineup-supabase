@@ -142,7 +142,8 @@ onMounted(() => {
 });
 
 const needsCaptcha = computed(() => !!props.recaptchaSiteKey);
-const canSubmit = computed(() => !!game.value && !submitting.value && (!needsCaptcha.value || !!captcha.value));
+// Buttons stay clickable (only blocked while sending): a greyed-out button with no reason given
+// reads as "there's no submit button". next() and submit() say what's missing instead.
 
 /* ───── steps and submit ───── */
 
@@ -207,6 +208,8 @@ async function submit() {
 
     <form v-else ref="formEl" class="form" @submit.prevent="next">
       <Steps :steps="STEPS" :current="step" @go="go" />
+      <!-- Said up front, so nobody fills in the whole form before finding out it can't be sent yet. -->
+      <p v-if="notOpen" class="opens-banner" data-allow-mismatch="text">Submissions open on {{ opensText }}. Come back then to send your game.</p>
 
       <template v-if="step === 0">
         <div class="field">
@@ -308,12 +311,13 @@ async function submit() {
       <p v-if="error" class="hint bad">{{ error }}</p>
       <div class="nav">
         <button v-if="step > 0" type="button" class="btn btn-ghost btn-lg" @click="go(0)">Back</button>
-        <button v-if="step === 0" class="btn btn-primary btn-lg" type="submit" :disabled="!game">Next: Your questions</button>
+        <button v-if="step === 0" class="btn btn-primary btn-lg" type="submit" :disabled="fetching">Next: Your questions</button>
         <p v-else-if="notOpen" class="opens-note" data-allow-mismatch="text">Submissions open on {{ opensText }}</p>
-        <button v-else class="btn btn-primary btn-lg" type="submit" :disabled="!canSubmit">
+        <button v-else class="btn btn-primary btn-lg" type="submit" :disabled="submitting">
           {{ submitting ? 'Submitting…' : 'Submit game' }}
         </button>
       </div>
+      <p v-if="step === 0 && !notOpen" class="hint">You'll submit on the next step, after your contact email and the organiser's questions.</p>
       <p class="hint">No account needed. Submitting is free.</p>
     </form>
   </div>
@@ -344,5 +348,6 @@ h3 { font-size: 17px; margin: 0; }
 .link { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--muted); text-decoration: underline; cursor: pointer; }
 .nav { display: flex; gap: 10px; flex-wrap: wrap; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
+.opens-banner { margin: 0; padding: 12px 14px; border: 1px solid var(--amber); border-radius: 10px; color: var(--amber); font-weight: 600; font-size: 14px; }
 .opens-note { margin: 0; align-self: center; font-weight: 600; color: var(--amber); }
 </style>

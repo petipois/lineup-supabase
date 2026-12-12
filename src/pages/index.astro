@@ -13,7 +13,7 @@ const features = [
   { title: 'Your own questions', body: 'The contact email is already on the form. Add up to 30 more, in any of six question types.' },
   { title: 'A live countdown', body: 'Every event has a closing date, with a countdown on the page so developers never miss it.' },
   { title: 'You control the deadline', body: 'Close submissions early, push the date back, or reopen, all from your dashboard.' },
-  { title: 'Email updates', body: 'Developers get a confirmation and your decision. You get a progress update every few submissions.' },
+  { title: 'Email updates, on the paid plan', body: 'Coming with the paid plan: developers get a confirmation and your decision, and you get a progress update every few submissions.' },
   { title: 'The lineup reveal', body: 'When submissions close, reveal your accepted games one by one on an animated poster.' },
   { title: 'A cover image', body: 'Add your festival artwork so your event page looks like yours, and shares well.' },
   { title: 'CSV export and import', body: 'Download every entry as a spreadsheet. Collected games elsewhere? Import them right after you create your event.' },
@@ -32,7 +32,15 @@ const forDevelopers = [
   'Steam fills in the form',
   'No account needed',
   'Countdown to the deadline',
-  'Email with the decision',
+  'Submit in under a minute',
+];
+// Planned for the paid plan. Shown on the second pricing card, which links to the waitlist.
+const paidFeatures = [
+  'Run more than one event',
+  'More than 500 submissions per event',
+  'Email updates for you and developers',
+  'Invite co-organisers to your board',
+  'Priority support',
 ];
 
 // Shown on the page and sent as FAQPage data, so answer engines quote exactly what visitors read.
@@ -63,7 +71,7 @@ const faqs = [
   },
   {
     q: 'How much does Lineup cost?',
-    a: 'Lineup is free for organisers and developers.',
+    a: 'Lineup is free for organisers and developers. A free event takes up to 500 submissions. A paid plan with more events, higher limits and email updates is coming: join the waitlist to hear first.',
   },
   {
     q: 'Can one organiser run several events?',
@@ -92,7 +100,6 @@ const pageSchema = [
       'Live curation board with one-click accept or reject',
       'Live countdown to the closing date',
       'Close submissions early, extend the deadline or reopen',
-      'Email confirmations and decisions for developers, progress updates for organisers',
       'Event cover image',
       'CSV export and CSV import',
       'Animated lineup reveal when submissions close',
@@ -246,9 +253,9 @@ const pageSchema = [
     <div class="card price-card" data-hide>
       <div class="price-head">
         <div class="stack price-sum">
-          <span class="tag amber">ONE PLAN</span>
+          <span class="tag amber">FREE PLAN</span>
           <div class="price"><span class="amount">Free</span></div>
-          <p class="muted">1 free event for organisers. Always free for developers. No card and no trial.</p>
+          <p class="muted">1 free event for organisers, with up to 500 submissions. Always free for developers. No card and no trial.</p>
           <a href="/new" class="btn btn-primary">Create an event</a>
         </div>
         <div class="side">
@@ -268,7 +275,24 @@ const pageSchema = [
           </ul>
         </div>
       </div>
-      <p class="price-note muted small">Want more events or features? <a href="/waitlist">Join the waitlist</a> and tell us what you need.</p>
+    </div>
+    <div class="card price-card paid-card" data-hide>
+      <div class="price-head">
+        <div class="stack price-sum">
+          <span class="tag">COMING SOON</span>
+          <div class="price"><span class="amount paid">Paid plan</span></div>
+          <p class="muted">For organisers who run more than one event, expect more than 500 games or want email updates. Join the waitlist and tell us what it's worth to you.</p>
+          <a href="/waitlist" class="btn btn-ghost">Join the waitlist</a>
+        </div>
+        <div class="side">
+          <h3>Everything free, plus</h3>
+          <ul class="included">
+            {paidFeatures.map((f) => (
+              <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>{f}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -594,8 +618,8 @@ const pageSchema = [
   .included { display: grid; gap: 12px; font-size: 17px; }
   .included li { align-items: center; gap: 10px; }
   .included svg { width: 16px; height: 16px; flex: none; color: var(--ok); }
-  .price-note { margin: 0; padding-top: 16px; border-top: 1px solid var(--line); }
-  .price-note a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+  .paid-card { border-color: var(--line); }
+  .amount.paid { font-size: 44px; }
 
   .faq { padding-top: 88px; padding-bottom: 88px; gap: 32px; }
   .faq-list { display: grid; gap: 12px; max-width: 820px; }

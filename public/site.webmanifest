@@ -1,7 +1,7 @@
 {
   "name": "Lineup",
   "short_name": "Lineup",
-  "description": "Steam festival submissions, simplified.",
+  "description": "A free submissions platform for indie game festival and showcase organisers.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

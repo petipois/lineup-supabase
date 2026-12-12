@@ -23,7 +23,7 @@ const features = [
 const faqs = [
   {
     q: 'What is Lineup?',
-    a: 'Lineup is a submission page for Steam festivals and showcases. Organisers create an event page in a minute, developers submit their games to it, and every entry lands on a live board the organiser curates.',
+    a: 'Lineup is a free submissions platform for indie game festival and showcase organisers. Organisers create an event page in a minute, developers submit their games to it, and every entry lands on a live board the organiser curates.',
   },
   {
     q: 'How do developers submit a game?',
@@ -67,7 +67,22 @@ const pageSchema = [
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web',
     url: `${Astro.url.origin}/`,
-    description: 'Submission pages for Steam festivals and showcases, with Steam autofill, two-step forms, custom questions, a live curation board and CSV export and import.',
+    description: 'A free submissions platform for indie game festival and showcase organisers. Developers enter their Steam app ID and the form fills itself in; organisers curate entries on a live board.',
+    featureList: [
+      'Steam autofill from a game\'s Steam app ID',
+      'Import questions from an existing Google Form',
+      'Two-step submission forms, no developer account needed',
+      'Up to 30 custom questions: short text, long text, link, pick one, checkboxes, dropdown',
+      'Live curation board with one-click accept or reject',
+      'Live countdown to the closing date',
+      'Close submissions early, extend the deadline or reopen',
+      'Email confirmations and decisions for developers, progress updates for organisers',
+      'Event cover image',
+      'CSV export and CSV import',
+      'Animated lineup reveal when submissions close',
+      'Public directory of live events',
+      'reCAPTCHA spam protection',
+    ],
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'GBP' },
     publisher: { '@id': `${Astro.url.origin}/#organization` },
   },
@@ -78,7 +93,7 @@ const pageSchema = [
   },
 ];
 ---
-<Base title="Lineup · Steam festival submissions, simplified" jsonLd={pageSchema}>
+<Base title="Lineup · Free submissions platform for indie game festivals" jsonLd={pageSchema}>
   <Nav>
     <a href="#how" class="muted">How it works</a>
     <a href="#faq" class="muted">FAQ</a>

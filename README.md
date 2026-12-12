@@ -1,6 +1,6 @@
 # Lineup
 
-Lineup is a free submission page for Steam festivals and showcases. Organisers create an event page in a minute. Developers enter their Steam app ID, the form fills itself in from Steam, and every entry lands on a live board where the organiser accepts or rejects it.
+Lineup is a free submissions platform for indie game festival and showcase organisers. Organisers create an event page in a minute. Developers enter their Steam app ID, the form fills itself in from Steam, and every entry lands on a live board where the organiser accepts or rejects it.
 
 ## Features
 
@@ -15,7 +15,7 @@ Lineup is a free submission page for Steam festivals and showcases. Organisers c
 - **CSV import in onboarding.** Right after an event is created, the manage page offers a one-time step to import games collected elsewhere from a CSV (Steam app ID and contact email per row; details come from Steam). Lineup shows what will change before anything is saved. This is the only place the import is offered.
 - **CSV export.** Download every submission from the manage page as a spreadsheet, with the contact email, decision and each answer in its own column.
 - **Lineup reveal.** The public lineup page stays hidden while submissions are open, then shows every accepted game once they close.
-- **Email notifications** (in progress): a confirmation email to developers when they submit, a digest to organisers after a set number of new submissions, and an email to developers when their game is approved or declined.
+- **Email notifications**: a confirmation email to developers when they submit, a digest to organisers after a set number of new submissions, and an email to developers when their game is approved or declined.
 
 ### For developers
 

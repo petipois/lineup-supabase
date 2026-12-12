@@ -19,13 +19,20 @@ const features = [
   { title: 'CSV export and import', body: 'Download every entry as a spreadsheet. Collected games elsewhere? Import them right after you create your event.' },
 ];
 
-// The five that fix the usual Google Form pain, listed on the pricing card.
-const included = [
-  'Steam fills in the game from its app ID',
-  'Bring your Google Form questions across',
-  'Every entry on one live board',
-  'Clean CSV export, no tidying up',
-  'No sign-up for developers',
+// Five pain points each side fixes, listed on the split pricing card.
+const forOrganisers = [
+  'Import your Google Form',
+  'Consistent entries, every time',
+  'One live board, no inbox digging',
+  'Accept or reject in one click',
+  'Clean CSV export',
+];
+const forDevelopers = [
+  'No retyping game details',
+  'Steam fills in the form',
+  'No account needed',
+  'Countdown to the deadline',
+  'Email with the decision',
 ];
 
 // Shown on the page and sent as FAQPage data, so answer engines quote exactly what visitors read.
@@ -244,11 +251,22 @@ const pageSchema = [
           <p class="muted">For organisers and developers. No card and no trial.</p>
           <a href="/new" class="btn btn-primary">Create an event</a>
         </div>
-        <ul class="included" aria-label="What you get">
-          {included.map((f) => (
-            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>{f}</li>
-          ))}
-        </ul>
+        <div class="side">
+          <h3>For organisers</h3>
+          <ul class="included">
+            {forOrganisers.map((f) => (
+              <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>{f}</li>
+            ))}
+          </ul>
+        </div>
+        <div class="side">
+          <h3>For developers</h3>
+          <ul class="included">
+            {forDevelopers.map((f) => (
+              <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>{f}</li>
+            ))}
+          </ul>
+        </div>
       </div>
       <p class="price-note muted small">One event per organiser for now. Need more? <a href="/waitlist">Join the waitlist</a>.</p>
     </div>
@@ -567,11 +585,13 @@ const pageSchema = [
   .pricing { padding-top: 24px; padding-bottom: 88px; gap: 32px; }
   .price-card { padding: 32px; border-color: var(--amber); display: flex; flex-direction: column; gap: 24px; }
   .price-head { display: flex; flex-wrap: wrap; gap: 32px 48px; align-items: flex-start; }
-  .price-sum { flex: 1 1 240px; gap: 12px; align-items: flex-start; }
+  .price-sum { flex: 1 1 260px; gap: 12px; align-items: flex-start; }
   .price-sum p { margin: 0; font-size: 16px; line-height: 1.55; }
   .price { display: flex; align-items: baseline; gap: 10px; }
   .amount { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 64px; line-height: 1; }
-  .included { flex: 1 1 340px; display: grid; gap: 14px; font-size: 18px; }
+  .side { flex: 1 1 240px; display: flex; flex-direction: column; gap: 14px; }
+  .side h3 { font-size: 14px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  .included { display: grid; gap: 12px; font-size: 17px; }
   .included li { align-items: center; gap: 10px; }
   .included svg { width: 16px; height: 16px; flex: none; color: var(--ok); }
   .price-note { margin: 0; padding-top: 16px; border-top: 1px solid var(--line); }

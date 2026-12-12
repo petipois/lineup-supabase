@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import WaitlistModal from '../components/WaitlistModal.vue';
+import { getWaitlistEntry } from '../lib/supabase';
+
+export const prerender = false;
+
+// Linked from the homepage. Waitlist answers are saved per organiser, so sign in first.
+const { userId, redirectToSignIn } = Astro.locals.auth();
+if (!userId) return redirectToSignIn({ returnBackUrl: Astro.url.href });
+
+const user = await Astro.locals.currentUser();
+const entry = await getWaitlistEntry(userId);
+---
+<Base title="Join the waitlist · Lineup" noindex>
+  <Nav />
+
+  <main class="wrap page">
+    <h1>Want more events?</h1>
+    <p class="muted">
+      Each organiser can run one event for now. Multiple events are on the way: join the waitlist and tell us what you'd need.
+    </p>
+    <div class="row actions">
+      <WaitlistModal
+        client:load
+        autoOpen
+        label={entry ? 'Update my waitlist answers' : 'Join the waitlist'}
+        email={user?.primaryEmailAddress?.emailAddress ?? null}
+        entry={entry}
+      />
+      <a href="/events" class="btn btn-ghost">My events</a>
+    </div>
+  </main>
+</Base>
+
+<style>
+  .page { max-width: 760px; padding-top: 40px; padding-bottom: 72px; display: flex; flex-direction: column; gap: 12px; }
+  .page h1 { font-size: 40px; }
+  .actions { gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+</style>
